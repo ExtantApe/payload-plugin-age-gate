@@ -27,10 +27,14 @@ What a minor may do on your site is up to your access rules: `isMinor(user.minor
 
 **On its own:** it adds `minorUntil` and a hidden cap to your users collection, plus the signed-in adult question. Your own form calls `ageGateCheck` and `applyAgeGate`, and your access rules call `isMinor`. It doesn't depend on any other plugin.
 
+**Needs:** Payload `^3.80.0` and React `>=19` as peer dependencies. No other EXTANT APE plugin is required.
+
 **Works with:**
 - **Sign-up:** put `ageGateCheck` in Sign-up's `checks`. It refuses anyone too young, flags a minor for staff, and hands `minorUntil` to the new account as `userData`. The birth month and year go in as `answers`, which Sign-up never stores. The stay-blocked cookie goes back as `setCookies`, which Sign-up sets on its response (Sign-up's next release; with 0.1.0 it's lost). Neither plugin imports the other: the check returns plain values.
 - **Guardians:** Guardians' required `isMinor` can read this plugin's field: `(user) => isMinor(user.minorUntil)`.
 - **Audit Trail:** pass `onEvent` through Audit Trail's `fromPluginEvent`, so every change to a minor status lands in the tamper-evident trail.
+
+**Color Theory:** no direct link. Its client form brings no colors of its own and takes your site's CSS, so a site styled with Color Theory's `--palette-*` tokens styles it too.
 
 **Family:** It's part of the **Identity** family (a working draft): plugins designed to sit together for accounts and access. The others are Sign-up, MFA, Hats, Guardians, User Controls, Roles and Masq.
 
