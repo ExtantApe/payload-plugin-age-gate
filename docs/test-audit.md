@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-03: recommended sign-up docs
+
+- Promises: the README's new "Recommended sign-up" section claims only what the code does: month and year only, a country required, no tick box in the plugin, no guardian step.
+- Covered: each claim was read against `src/check.ts` and `src/index.ts`; the existing tests still cover the check and the cookie.
+- Gaps added: none. No code changed.
+- Gaps skipped (and why): the example isn't run; it is a sketch of a host's handler, and the calls in it are already tested.
+
 ## 2026-11-22: year-level storage and the fail-closed audit (0.2.0)
 
 - Promises: minor status and the stay-blocked cookie hold only a year (always a January, never before the true majority or consent date), so no birth month can be worked back; old month values still read correctly and are rounded up when seen or saved; an old-format cookie that was edited or unsigned is refused; a missing or short secret is refused wherever a cookie is signed or checked; "not yet" never writes a month back to the field, the response or the audit; a failing audit leaves the account a minor and reports the failure; the update and its audit share one transaction.

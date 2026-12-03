@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Docs:** the README describes a recommended sign-up for sites that only need an age check: a tick box, "I'm 18 or older", with no birth information; birth month and year (never the day) only if the box is left unticked; 13 to 17 get their own account with minor defaults; under 13 go through a guardian; and the age check is the only place birth information is asked. It lists what the plugin supports of this today and what the form has to supply.
+
+Tested: docs only; the example uses the plugin's existing `ageGateCheck` and `applyAgeGate` signatures, checked against `src/index.ts`.
+Not tested: the example wasn't run, and no code changed.
+
 ## 0.2.0 (2026-11-17)
 
 Privacy fixes from a security read on 2026-11-17. Raised by Captive Origins (K task and decision: see the pull request).
