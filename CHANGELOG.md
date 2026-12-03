@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- **Docs:** the README describes a recommended sign-up for sites that only need an age check: a tick box, "I'm 18 or older", with no birth information; birth month and year (never the day) only if the box is left unticked; 13 to 17 get their own account with minor defaults; under 13 go through a guardian; and the age check is the only place birth information is asked. It lists what the plugin supports of this today and what the form has to supply.
+- **Docs:** the README describes a recommended sign-up for sites that only need an age check. The form asks everyone for country and postal code and shows a tick box, "I'm 18 or older". Birth month and year (never the day) are asked only if the box is left unticked, and nowhere else. The check then answers by country: the consent age runs from 13 to 16, and a minor is anyone under that country's age of majority, 18 in most places and 19 to 21 in some. Hosts are told to read the block cookie with `blockedUntil` even when the box is ticked, so a refused child can't tick the box and get in. The section lists what the plugin supports today and what the host supplies: the tick box, the postal code field (the plugin does nothing with it), the guardian and child account checks, and a guardian signing up from their own browser or device.
 
-Tested: docs only; the example uses the plugin's existing `ageGateCheck` and `applyAgeGate` signatures, checked against `src/index.ts`.
+Tested: docs only. The example's `ageGateCheck`, `applyAgeGate`, `blockedUntil` and `tooYoungMessage` signatures, and each claim about ages, were checked against `src/index.ts`, `src/check.ts` and `src/ages.ts`.
 Not tested: the example wasn't run, and no code changed.
 
 ## 0.2.0 (2026-11-17)

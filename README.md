@@ -25,35 +25,50 @@ What a minor may do on your site is up to your access rules: `isMinor(user.minor
 
 ## Recommended sign-up
 
-For a site that only needs an age check at sign-up. Regular sign-up asks one thing, a tick box, "I'm 18 or older". It asks for no birth information, and nothing is stored for an adult.
+For a site that only needs an age check at sign-up. The form asks everyone for two things, **country** and **postal code**, and shows one tick box, "I'm 18 or older". Both fields are required whether or not the box is ticked.
 
-If the box is left unticked, the form asks for birth month and year, never the day:
+If the box is ticked, the form asks for no birth information, and nothing is stored for an adult. If it is left unticked, the form asks for birth month and year, never the day, and `ageGateCheck` answers from the ages table for the person's country:
 
-- **13 to 17:** the person gets their own account. `ageGateCheck` flags it as a minor and hands back `minorUntil`, and your access rules apply the minor defaults with `isMinor`.
-- **Under 13:** `ageGateCheck` refuses and sets the stay-blocked cookie. Send them to your guardian sign-up, where an adult opens the account.
+- **Under the country's consent age:** `ageGateCheck` refuses and sets the stay-blocked cookie. The table's consent ages run from 13 to 16 by country, and with the default settings nobody under 13 gets through anywhere. Send them to your guardian sign-up, where an adult opens the account.
+- **Old enough to consent, and under the country's age of majority:** the person gets their own account. `ageGateCheck` flags it as a minor and hands back `minorUntil`, and your access rules apply the minor defaults with `isMinor`. The age of majority is 18 in most places and 19 to 21 in some.
+- **At or over the age of majority:** the check passes them as an adult and stores nothing.
 
-Opening a guardian account or a child's account always goes through the same check. Birth information is asked for nowhere else, and the signed-in adult question only asks yes or no.
+Birth information is asked for nowhere else, and the signed-in adult question only asks yes or no.
+
+**Read the block cookie even when the box is ticked.** `ageGateCheck` reads the cookie itself, but only when you call it. A child who was refused could come back, tick the box and skip the check. So on the ticked path, call `blockedUntil(secret, cookieHeader)` and refuse the sign-up if it returns a value. It returns the January they may try again from (`"YYYY-01"`), or `null` when there is no valid block.
 
 ```ts
-// In your sign-up handler (or Sign-up's `checks`):
-const check = ageGateCheck({ secret: process.env.PAYLOAD_SECRET! })
+import { ageGateCheck, applyAgeGate, blockedUntil, tooYoungMessage } from '@extantape/payload-plugin-age-gate'
 
-// Ticked "I'm 18 or older": don't call the check at all. Create the user; nothing is stored.
-if (!body.over18) {
+const secret = process.env.PAYLOAD_SECRET!
+const check = ageGateCheck({ secret })
+
+// In your sign-up handler. Your form has already required country and postal code.
+if (body.over18) {
+  // Ticked: no birth information is asked, but the block cookie is still read.
+  const until = blockedUntil(secret, req.headers.get('cookie'))
+  if (until) return Response.json({ errors: [{ message: tooYoungMessage(until) }] }, { status: 403 })
+  // No block: create the user. Nothing is stored for an adult.
+} else {
   const result = check({ answers: { country, region, birthYear, birthMonth }, req })
-  // result.refuse: too young (or bad answers). Set result.setCookies on the response.
+  // result.refuse: too young, still blocked, or bad answers. Set each of result.setCookies on the response.
   // result.flag === 'minor': create the user, then applyAgeGate(payload, { userId, userData: result.userData, req })
+  // undefined: an adult. Create the user.
 }
 ```
 
 What the plugin does and doesn't cover of this today:
 
 - **Month and year only:** supported. The picker (`BirthMonthYear`) and the check never take a day.
-- **Tick box:** the plugin ships no checkbox and has no tick-only mode. Your form shows the box, and a ticked box means you skip the check. The plugin can't tell a ticked box from a missing one, so the tick is your form's to enforce.
-- **Country:** the check needs a two-letter country, and a region where the age differs, along with the birth month and year. Without one it refuses. The picker doesn't include a country field, so your form asks for it.
-- **The tick says 18:** the age of majority is 19 or 21 in some places (see the ages table). A ticked box is a self-declaration at 18, and the check isn't run for it.
-- **Ages 13 to 17 and under 13:** these lines hold where the age of digital consent is 13, as in the US. In places with a higher consent age (14 to 16 across the EU), the check refuses people up to that age.
-- **Guardian hand-off:** the plugin doesn't tell a too-young refusal from a bad answer, and has no guardian step of its own. Check `ageCheck(...).result === 'too-young'` yourself if you need to route those people.
+- **Ages by country:** supported. The check looks up the consent age and the age of majority for the country, and for the region where one is given and listed. A country that isn't in the table gets 13 and 18. Where a country's ages differ by region and no region is given, the highest applies. The table hasn't been checked by a lawyer.
+- **Tick box:** the plugin ships no checkbox and has no tick-only mode. Your form shows the box, and your handler decides what a ticked box means. The plugin never sees the tick, so enforcing it is your form's job.
+- **The block cookie on the ticked path:** yours to read, with `blockedUntil` as above. The plugin only reads it inside `ageGateCheck`.
+- **The tick says 18:** a ticked box is a self-declaration at 18, and the age check isn't run for it. Where the age of majority is 19 to 21, an 18-year-old who ticks the box is not flagged as a minor. If that matters for the places you serve, look up `ruleFor(country, region).majority` and ask for birth month and year when it is above 18.
+- **Country:** the check needs a two-letter country along with the birth month and year, and refuses without one. The picker has no country field, so your form asks for it. On the ticked path the plugin does nothing with the country.
+- **Postal code:** the plugin does nothing with it today. It is your form's own field for now: the check doesn't read it or work out a region from it. If you want a region's ages to apply, pass `region` yourself.
+- **Guardian hand-off:** the plugin has no guardian step, and `ageGateCheck`'s refusal is only a message, so it doesn't tell a too-young refusal from a bad answer. Call `ageCheck(...)` yourself and look for `result === 'too-young'` if you need to route those people.
+- **Guardian and child accounts:** putting a guardian's own sign-up, and the account a guardian opens for a child, through the same check is your job. The plugin doesn't enforce it. It checks only the answers you hand it.
+- **A guardian signs up from their own browser or device.** The block cookie stays on the browser the child used, and `ageGateCheck` and `blockedUntil` refuse anyone who sends it, whatever their age.
 
 ## On its own, and with others
 
