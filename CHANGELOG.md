@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-06)
 
 - **Security release: no. Host action: none, unless it wants the new tick-only path or the refusal code.** `ageGateCheck` takes `answers.ofAge === true` as a ticked box and passes an adult after reading the block cookie, so a refused child can't tick past it. Only the boolean `true` counts. Its refusals carry `code`: `too-young`, `blocked` or `invalid`. A tick that comes with birth information is checked against it, and a tick inherited from the prototype chain doesn't count. Tested: 8 new tests (the tick, every non-true value refused, birth data with a tick, a polluted prototype, tick against a block cookie, the codes for too-young, blocked and invalid, none for minors and adults). The README's tick-box lines are updated.
 
