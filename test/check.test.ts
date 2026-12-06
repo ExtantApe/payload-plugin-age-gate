@@ -250,6 +250,16 @@ describe('the stay-blocked cookie', () => {
       }
     })
 
+    it('a tick inherited from the prototype chain does not count', () => {
+      ;(Object.prototype as Record<string, unknown>).ofAge = true
+      try {
+        const r = check({ answers: { country: 'US' }, req: noCookie })
+        expect(r?.code).toBe('invalid')
+      } finally {
+        delete (Object.prototype as Record<string, unknown>).ofAge
+      }
+    })
+
     it('a ticked box does not get past a block cookie', () => {
       const refused = check({ answers: { country: 'US', birthYear: y - 8, birthMonth: 6 }, req: noCookie })
       expect(refused?.code).toBe('too-young')

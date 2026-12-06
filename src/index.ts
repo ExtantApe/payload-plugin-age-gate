@@ -123,7 +123,7 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
     // If birth information came with the tick, it is checked and the tick is ignored, so a form that keeps the birth
     // fields in the request can't hand a child a pass.
     const hasBirth = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== ''
-    if (a.ofAge === true && !hasBirth(a.birthYear) && !hasBirth(a.birthMonth)) return undefined
+    if (Object.hasOwn(a, 'ofAge') && a.ofAge === true && !hasBirth(a.birthYear) && !hasBirth(a.birthMonth)) return undefined
     const result: AgeResult = ageCheck({
       country: String(a.country ?? ''),
       region: a.region ? String(a.region) : null,
