@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-03: recommended sign-up docs
+
+- Promises: the README's new "Recommended sign-up" section claims only what the code does: month and year only; consent age and age of majority looked up by country and region; a country required by the check; a tick label built by the host from `ruleFor(country, region).majority` (18 by default, 19 for Alabama, 21 for Mississippi, and the highest of a country's regions when no region is given); a block cookie that `blockedUntil` reads on its own and `blockCookie(secret, allowedFrom, secure)` writes; no tick box, label, postal code, guardian step or guardian check in the plugin.
+- Covered: each claim was read against `src/check.ts`, `src/ages.ts` and `src/index.ts`. The existing tests already cover the check by country, `ruleFor`, `blockCookie` and `blockedUntil`.
+- Gaps added: none. No code changed.
+- Gaps skipped (and why): the examples aren't run. They are sketches of a host's form and handler, and the calls in them are already tested. Building the label, and reading or setting the block cookie on the ticked path, are the host's code today, so there is nothing in the plugin to test for them yet.
+
 ## 2026-11-22: year-level storage and the fail-closed audit (0.2.0)
 
 - Promises: minor status and the stay-blocked cookie hold only a year (always a January, never before the true majority or consent date), so no birth month can be worked back; old month values still read correctly and are rounded up when seen or saved; an old-format cookie that was edited or unsigned is refused; a missing or short secret is refused wherever a cookie is signed or checked; "not yet" never writes a month back to the field, the response or the audit; a failing audit leaves the account a minor and reports the failure; the update and its audit share one transaction.
