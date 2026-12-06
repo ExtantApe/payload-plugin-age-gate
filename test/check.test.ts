@@ -234,6 +234,14 @@ describe('the stay-blocked cookie', () => {
       expect(check({ answers: { country: 'US', ofAge: true }, req: noCookie })).toBeUndefined()
     })
 
+    it('a tick that comes with birth information is checked against it', () => {
+      const r = check({ answers: { country: 'US', ofAge: true, birthYear: y - 8, birthMonth: 6 }, req: noCookie })
+      expect(r?.code).toBe('too-young')
+      expect(r?.setCookies?.[0]).toMatch(/^age-gate=/)
+      expect(check({ answers: { country: 'US', ofAge: true, birthYear: y - 40, birthMonth: 6 }, req: noCookie })).toBeUndefined()
+      expect(check({ answers: { country: 'US', ofAge: true, birthYear: y - 8 }, req: noCookie })?.code).toBe('invalid')
+    })
+
     it('only the boolean true counts as a tick', () => {
       for (const ofAge of ['true', 'on', 1, 'false', false, null, undefined]) {
         const r = check({ answers: { country: 'US', ofAge }, req: noCookie })

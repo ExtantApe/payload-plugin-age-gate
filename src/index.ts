@@ -120,7 +120,10 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
     // The tick-only path: the person ticked "I'm 18 or older" (their local age of majority) and gave no birth month or
     // year. Only the boolean `true` counts, so the string "false", 1 or a missing field never passes. The block cookie
     // was read above, so someone who was refused can't tick their way in. Nothing is stored for an adult.
-    if (a.ofAge === true) return undefined
+    // If birth information came with the tick, it is checked and the tick is ignored, so a form that keeps the birth
+    // fields in the request can't hand a child a pass.
+    const hasBirth = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== ''
+    if (a.ofAge === true && !hasBirth(a.birthYear) && !hasBirth(a.birthMonth)) return undefined
     const result: AgeResult = ageCheck({
       country: String(a.country ?? ''),
       region: a.region ? String(a.region) : null,
