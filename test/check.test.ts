@@ -225,4 +225,49 @@ describe('the stay-blocked cookie', () => {
     // A year cookie isn't reissued.
     expect(ageGateCheck({ secret })({ answers: {}, req: { headers: new Headers({ cookie: set.split(';')[0]! }) } })?.setCookies).toBeUndefined()
   })
+  describe('the tick-only path and the refusal code', () => {
+    const noCookie = { headers: new Headers() }
+    const y = new Date().getUTCFullYear()
+    const check = ageGateCheck({ secret })
+
+    it('passes a ticked box with no birth information, and stores nothing', () => {
+      expect(check({ answers: { country: 'US', ofAge: true }, req: noCookie })).toBeUndefined()
+    })
+
+    it('only the boolean true counts as a tick', () => {
+      for (const ofAge of ['true', 'on', 1, 'false', false, null, undefined]) {
+        const r = check({ answers: { country: 'US', ofAge }, req: noCookie })
+        expect(r?.refuse, String(ofAge)).toBeTruthy()
+        expect(r?.code).toBe('invalid')
+      }
+    })
+
+    it('a ticked box does not get past a block cookie', () => {
+      const refused = check({ answers: { country: 'US', birthYear: y - 8, birthMonth: 6 }, req: noCookie })
+      expect(refused?.code).toBe('too-young')
+      const cookie = refused!.setCookies![0]!.split(';')[0]!
+      const r = check({ answers: { country: 'US', ofAge: true }, req: { headers: new Headers({ cookie }) } })
+      expect(r?.code).toBe('blocked')
+      expect(r?.refuse).toMatch(/You can sign up from/)
+    })
+
+    it('a refusal for someone under 13 carries code too-young and sets the cookie', () => {
+      const r = check({ answers: { country: 'US', birthYear: y - 10, birthMonth: 3 }, req: noCookie })
+      expect(r?.code).toBe('too-young')
+      expect(r?.setCookies?.[0]).toMatch(/^age-gate=/)
+    })
+
+    it('unreadable answers carry code invalid and set no cookie', () => {
+      const r = check({ answers: { country: 'US', birthYear: 'x', birthMonth: 'y' }, req: noCookie })
+      expect(r?.code).toBe('invalid')
+      expect(r?.setCookies).toBeUndefined()
+    })
+
+    it('minors and adults carry no code', () => {
+      const minor = check({ answers: { country: 'US', birthYear: y - 16, birthMonth: 1 }, req: noCookie })
+      expect(minor?.flag).toBe('minor')
+      expect(minor?.code).toBeUndefined()
+      expect(check({ answers: { country: 'US', birthYear: y - 40, birthMonth: 1 }, req: noCookie })).toBeUndefined()
+    })
+  })
 })
