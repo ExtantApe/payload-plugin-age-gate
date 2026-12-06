@@ -90,10 +90,17 @@ function readBlock(secret: string, cookieHeader: string | null | undefined, now:
   return best
 }
 
-export type SignupAnswers = { country?: unknown; region?: unknown; birthYear?: unknown; birthMonth?: unknown }
+export type SignupAnswers = { country?: unknown; region?: unknown; birthYear?: unknown; birthMonth?: unknown; ofAge?: unknown }
+
+/**
+ * Why `ageGateCheck` refused, for host code that wants to route the person (to a guardian sign-up, say) without reading
+ * the message text. `too-young` is under the country's consent age (13 or more, never lower), and the block cookie is
+ * set. `blocked` is a valid block cookie from an earlier refusal. `invalid` is an answer that couldn't be read.
+ */
+export type AgeGateRefusal = 'too-young' | 'blocked' | 'invalid'
 
 /** What `ageGateCheck` answers: nothing for an adult. */
-export type AgeGateCheckResult = { refuse?: string; setCookies?: string[]; flag?: 'minor'; userData?: { minorUntil: string; minorCap: string } } | undefined
+export type AgeGateCheckResult = { refuse?: string; code?: AgeGateRefusal; setCookies?: string[]; flag?: 'minor'; userData?: { minorUntil: string; minorCap: string } } | undefined
 
 /**
  * A sign-up check (for @extantape/payload-plugin-signup's `checks`, or your own form): refuses someone too young,
@@ -108,8 +115,15 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
   return ({ answers, req }: { answers?: SignupAnswers; req: Pick<PayloadRequest, 'headers'> }): AgeGateCheckResult => {
     const blocked = readBlock(opts.secret, req.headers.get('cookie'), new Date())
     // An old cookie that holds a month is swapped for a year-only one, so the month doesn't stay on a shared device.
-    if (blocked) return { refuse: tooYoungMessage(blocked.until), ...(blocked.month ? { setCookies: [blockCookie(opts.secret, blocked.until)] } : {}) }
+    if (blocked) return { refuse: tooYoungMessage(blocked.until), code: 'blocked', ...(blocked.month ? { setCookies: [blockCookie(opts.secret, blocked.until)] } : {}) }
     const a = answers ?? {}
+    // The tick-only path: the person ticked "I'm 18 or older" (their local age of majority) and gave no birth month or
+    // year. Only the boolean `true` counts, so the string "false", 1 or a missing field never passes. The block cookie
+    // was read above, so someone who was refused can't tick their way in. Nothing is stored for an adult.
+    // If birth information came with the tick, it is checked and the tick is ignored, so a form that keeps the birth
+    // fields in the request can't hand a child a pass.
+    const hasBirth = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== ''
+    if (Object.hasOwn(a, 'ofAge') && a.ofAge === true && !hasBirth(a.birthYear) && !hasBirth(a.birthMonth)) return undefined
     const result: AgeResult = ageCheck({
       country: String(a.country ?? ''),
       region: a.region ? String(a.region) : null,
@@ -118,8 +132,8 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
       ages: opts.ages,
       minimumAge: opts.minimumAge,
     })
-    if (result.result === 'invalid') return { refuse: result.reason }
-    if (result.result === 'too-young') return { refuse: tooYoungMessage(result.allowedFrom), setCookies: [blockCookie(opts.secret, result.allowedFrom)] }
+    if (result.result === 'invalid') return { refuse: result.reason, code: 'invalid' }
+    if (result.result === 'too-young') return { refuse: tooYoungMessage(result.allowedFrom), code: 'too-young', setCookies: [blockCookie(opts.secret, result.allowedFrom)] }
     if (result.result === 'minor') {
       const cap = capFor(Number(a.birthYear), Number(a.birthMonth), maxMajority(opts.ages ?? AGES))
       return { flag: 'minor', userData: { minorUntil: result.minorUntil, minorCap: cap } }
