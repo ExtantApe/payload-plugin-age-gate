@@ -52,7 +52,7 @@ Birth information is asked for nowhere else, and the signed-in adult question on
 **The tick-only path is in `ageGateCheck`.** Pass `ofAge: true` in `answers` when the person ticked the box, with no birth month or year. The check reads the block cookie first, so someone who was refused can't tick their way in, and then passes them as an adult. Nothing is stored. Only the boolean `true` counts: the string `"true"`, `1`, `false` or a missing field is refused with code `invalid`. `blockCookie(secret, allowedFrom, secure = true)` is still there if your own handler turns someone away without calling the check. A refusal from `ageGateCheck` also carries `code`: `too-young` (under the country's consent age, which is 13 or more, and the block cookie is set), `blocked` (a valid block cookie from an earlier refusal) or `invalid` (an answer that couldn't be read). Host code can use it to send a child to your guardian sign-up without reading the message text.
 
 ```ts
-import { ageGateCheck, applyAgeGate, blockedUntil, tooYoungMessage } from '@extantape/payload-plugin-age-gate'
+import { ageGateCheck, applyAgeGate } from '@extantape/payload-plugin-age-gate'
 
 const secret = process.env.PAYLOAD_SECRET!
 const check = ageGateCheck({ secret })
