@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Postal codes pick the region.** `regionFromPostal(country, postal)` reads a US ZIP code (Alabama and Nebraska 19, Mississippi 21) or a Canadian code (by its first letter) and `ruleForPostal` and `tickAge` give the local rule, so a US visitor gets their own state's age and not the 21 that `ruleFor('US')` gives with no region. A missing or invalid code gives the highest age of the country's regions. `isListed` and `hasRegions` say whether the table knows a country or has regional rules for it. Nothing about the postal code is stored.
+- **`ageGateCheck` reads `postalCode`.** **Behavior change, host action needed:** a valid two-letter `country` is now required on every path, including the tick-only path, and a `postalCode` (or a `region`) is required where the table has regional ages (US, Canada). A missing or unreadable one is refused with code `invalid` and no cookie, where before the tick path passed with no country. If a region and a postal code both arrive, the higher age of majority applies. Hosts that already send `country` and `ofAge: true` must add `postalCode`.
+- **`tickBlockUntil()`** gives the January two years on, for a host refusing a ticked sign-up that has no birth year: `blockCookie(secret, tickBlockUntil())`.
+- **`AgeTickSignup`** (from `/client`): country, postal code and a box that starts ticked, labeled with the local age ("I'm 19 or older" in Alabama), and the birth picker when it is unticked.
+- The README's recommended sign-up and the status count (76 tests) are updated.
+
+Tested: 23 new tests. Postal mapping at the edges of each US range and for every Canadian letter, invalid formats, the territories, unlisted countries, the check with country and postal code on the tick and birth paths (Texas, Alabama and Mississippi), a region and postal code that disagree, a refused under-13 who then ticks, the tick block date and its cookie round trip, and the form's markup rendered on the server.
+Not tested: the form in a browser or with a screen reader, and the US ZIP ranges against a full USPS table (only the Alabama, Nebraska and Mississippi ranges and the edges beside them). Territories and military ZIP codes get the country's rule. The ages table still hasn't been checked by a lawyer.
+
 ## 0.3.0 (2026-12-06)
 
 - **Security release: no. Host action: none, unless it wants the new tick-only path or the refusal code.** `ageGateCheck` takes `answers.ofAge === true` as a ticked box and passes an adult after reading the block cookie, so a refused child can't tick past it. Only the boolean `true` counts. Its refusals carry `code`: `too-young`, `blocked` or `invalid`. A tick that comes with birth information is checked against it, and a tick inherited from the prototype chain doesn't count. Tested: 8 new tests (the tick, every non-true value refused, birth data with a tick, a polluted prototype, tick against a block cookie, the codes for too-young, blocked and invalid, none for minors and adults). The README's tick-box lines are updated.

@@ -1,6 +1,8 @@
 'use client'
 
-import React, { useId } from 'react'
+import React, { useId, useState } from 'react'
+
+import { tickAge } from '../postal.js'
 
 export type BirthPickerText = { legend: string; month: string; year: string; chooseMonth: string; chooseYear: string; why: string; months: string[] }
 
@@ -59,5 +61,63 @@ export function BirthMonthYear({ text = defaultText, now = new Date(), required 
         {t.why}
       </p>
     </fieldset>
+  )
+}
+
+export type AgeTickText = { country: string; chooseCountry: string; postal: string; tick: (age: number) => string }
+
+export const defaultTickText: AgeTickText = {
+  country: 'Country',
+  chooseCountry: 'Choose a country',
+  postal: 'Postal code',
+  tick: (age) => `I’m ${age} or older`,
+}
+
+/**
+ * The recommended sign-up question: country and postal code, then one box that starts ticked and names the local age
+ * of majority ("I'm 19 or older" in Alabama). Unticking it shows the birth month and year picker. Posts `country`,
+ * `postalCode` and, while ticked, `ofAge` (the string "true"; your handler passes the boolean `true` to
+ * `ageGateCheck`). No birth fields are posted while the box is ticked.
+ */
+export function AgeTickSignup({ countries, text, pickerText, now, ages }: { countries?: { code: string; name: string }[]; text?: Partial<AgeTickText>; pickerText?: Partial<BirthPickerText>; now?: Date; ages?: Parameters<typeof tickAge>[2] }) {
+  const t = { ...defaultTickText, ...text }
+  const id = useId()
+  const [country, setCountry] = useState('')
+  const [postal, setPostal] = useState('')
+  const [ticked, setTicked] = useState(true)
+  // Until a country is chosen the highest age shows, so nobody is told a lower age than applies.
+  const age = tickAge(country || 'US', country ? postal : '', ages)
+  const box: React.CSSProperties = { minHeight: 40, padding: '0 8px', border: '1px solid currentColor', borderRadius: 6, background: 'transparent', color: 'inherit', font: 'inherit' }
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <label style={{ display: 'grid', gap: 4 }}>
+          <span>{t.country}</span>
+          {countries ? (
+            <select name="country" required value={country} onChange={(e) => setCountry(e.target.value)} style={box} autoComplete="country">
+              <option value="" disabled>
+                {t.chooseCountry}
+              </option>
+              {countries.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input name="country" required maxLength={2} pattern="[A-Za-z]{2}" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} style={box} autoComplete="country" />
+          )}
+        </label>
+        <label style={{ display: 'grid', gap: 4 }}>
+          <span>{t.postal}</span>
+          <input name="postalCode" required value={postal} onChange={(e) => setPostal(e.target.value)} style={box} autoComplete="postal-code" />
+        </label>
+      </div>
+      <label htmlFor={`${id}-tick`} style={{ display: 'flex', gap: 8, alignItems: 'center', minHeight: 40 }}>
+        <input id={`${id}-tick`} type="checkbox" name="ofAge" value="true" checked={ticked} onChange={(e) => setTicked(e.target.checked)} style={{ width: 20, height: 20 }} />
+        <span>{t.tick(age)}</span>
+      </label>
+      {ticked ? null : <BirthMonthYear text={pickerText} now={now} />}
+    </div>
   )
 }

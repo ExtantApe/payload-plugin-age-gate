@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-07: postal codes, country on every path, the tick form
+
+- Promises: a US ZIP maps to Alabama, Nebraska or Mississippi (19, 19, 21) and every other US code to the country's 18; a Canadian code maps by first letter; a missing or invalid code gives the highest age and never a lower one; country is required on the tick path and a postal code or region where the table has regions; a region and a postal code that disagree take the higher age; an unlisted country gets 13 and 18 and still blocks under 13; a refused child who then ticks is blocked; a tick block date is a January at least a year out; the tick form starts ticked, requires country and postal code and posts no birth fields while ticked.
+- Covered: `test/postal.test.ts` (19 cases, with the range edges, every Canadian letter, junk and wrong-type input, the fail-closed refusals) and `test/client.test.tsx` (4 cases, server-rendered). The 2026-12-03 tick tests now send a postal code.
+- Gaps added: none left open from this change.
+- Gaps skipped (and why): the form's state changes (typing a country, unticking) need a browser, so only the first render is covered. A full USPS table check is a data task, and only the three states whose age differs are mapped. Territory and military ZIPs follow the country's rule.
+
 ## 2026-12-03: recommended sign-up docs
 
 - Promises: the README's new "Recommended sign-up" section claims only what the code does: month and year only; consent age and age of majority looked up by country and region; a country required by the check; a tick label built by the host from `ruleFor(country, region).majority` (18 by default, 19 for Alabama, 21 for Mississippi, and the highest of a country's regions when no region is given); a block cookie that `blockedUntil` reads on its own and `blockCookie(secret, allowedFrom, secure)` writes; no tick box, label, postal code, guardian step or guardian check in the plugin.

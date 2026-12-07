@@ -2,7 +2,7 @@
 
 Age gate for Payload: a birth month and year check at sign-up, or a self-declared tick box at the local age of majority, that stores only how long an account is a minor, from a table of ages by country.
 
-**Status:** early, 0.x. 45 tests pass: the age arithmetic, the cookie, the fields, the adult question and the transactions, against a real Payload 3.92 with an in-memory MongoDB. The picker hasn't been tried in a browser yet, and it isn't in use on any site yet. **The table of ages hasn't been checked by a lawyer.** Have yours check it for the places you serve before you rely on it.
+**Status:** early, 0.x. 76 tests pass: the age arithmetic, the cookie, the tick path, postal codes, the fields, the adult question and the transactions, against a real Payload 3.92 with an in-memory MongoDB. The forms are checked only as server-rendered markup and haven't been tried in a browser yet, and it isn't in use on any site yet. **The table of ages hasn't been checked by a lawyer.** Have yours check it for the places you serve before you rely on it.
 
 ## What it does
 
@@ -27,15 +27,15 @@ What a minor may do on your site is up to your access rules: `isMinor(user.minor
 
 For a site that only needs an age check at sign-up. The form asks everyone for two things, **country** and **postal code**, and shows one tick box. Both fields are required whether or not the box is ticked.
 
-**The recommended tick box starts ticked and names the local age of majority**, worked out from the country and postal code: "I'm 18 or older" by default, "I'm 19 or older" in Alabama, "I'm 21 or older" in Mississippi and so on. The age comes from `ruleFor(country, region).majority`. Unticking the box asks for birth month and year. Until the code pull request lands, the plugin doesn't build the label. Your form does:
+**The recommended tick box starts ticked and names the local age of majority**, worked out from the country and postal code: "I'm 18 or older" by default, "I'm 19 or older" in Alabama, "I'm 21 or older" in Mississippi and so on. The age comes from `ruleFor(country, region).majority`. Unticking the box asks for birth month and year. The plugin builds the label for you. `AgeTickSignup` (from `/client`) is the whole form, and `tickAge(country, postalCode)` gives the age for your own:
 
 ```ts
-import { ruleFor } from '@extantape/payload-plugin-age-gate'
+import { tickAge } from '@extantape/payload-plugin-age-gate'
 
-// region: the state or province your form works out from the postal code, such as 'AL'.
-const { majority } = ruleFor(country, region)
-const label = `I'm ${majority} or older` // 18 for ('GB'), 19 for ('US', 'AL'), 21 for ('US', 'MS')
+const label = `I'm ${tickAge(country, postalCode)} or older` // 18 for GB, 19 for a US ZIP in Alabama, 21 in Mississippi
 ```
+
+`tickAge` reads the postal code with `regionFromPostal(country, postalCode)`. A US ZIP code is matched to the states whose age of majority differs (Alabama and Nebraska 19, Mississippi 21) and a Canadian code by its first letter (19 in British Columbia, New Brunswick, Newfoundland and Labrador, Nova Scotia and the territories). Any other valid code gets the country's own rule, 18 in Texas. A US ZIP must be five digits or ZIP+4 and a Canadian code must fit its letter and digit pattern, or the code isn't valid. A missing or invalid code gives the highest age of the country's regions, 21 for the US and 19 for Canada, so nobody is shown an age lower than applies. For other countries the code is checked only for length (2 to 12 characters) and doesn't change the age. A country that isn't in the table gets 18, and `isListed(country)` tells you when that happens. If you pass your own `ages` to the plugin, pass the same table as the last argument.
 
 `ruleFor` takes a two-letter country and an optional region code. It doesn't read postal codes, so turning one into a region is your form's job for now. Where a country's ages differ by region and you pass no region, it gives the highest: 21 for `ruleFor('US')` and 19 for `ruleFor('CA')`. A country that isn't in the table gives 18. If you pass your own `ages` to the plugin, pass the same table as the third argument.
 
@@ -49,7 +49,7 @@ Birth information is asked for nowhere else, and the signed-in adult question on
 
 **Read the block cookie even when the box is ticked.** `ageGateCheck` reads the cookie itself, but only when you call it. A child who was refused could come back, tick the box and skip the check. So on the ticked path, call `blockedUntil(secret, cookieHeader)`. It returns the January they may try again from (`"YYYY-01"`), or `null` when there is no valid block. **`blockedUntil` only reads the cookie. When it returns a value, your handler refuses the sign-up.**
 
-**The tick-only path is in `ageGateCheck`.** Pass `ofAge: true` in `answers` when the person ticked the box, with no birth month or year. The check reads the block cookie first, so someone who was refused can't tick their way in, and then passes them as an adult. Nothing is stored. If birth month or year arrives with the tick, the birth information is checked and the tick is ignored. Only the boolean `true` counts: the string `"true"`, `1`, `false` or a missing field is checked as birth information and refused with code `invalid` when none is given. `blockCookie(secret, allowedFrom, secure = true)` is still there if your own handler turns someone away without calling the check. A refusal from `ageGateCheck` also carries `code`: `too-young` (under the country's consent age, which is 13 or more, and the block cookie is set), `blocked` (a valid block cookie from an earlier refusal) or `invalid` (an answer that couldn't be read). Host code can use it to send a child to your guardian sign-up without reading the message text.
+**The tick-only path is in `ageGateCheck`.** Pass `country`, `postalCode` and `ofAge: true` in `answers` when the person ticked the box, with no birth month or year. A country is required on every path, and a postal code (or a `region` your form worked out) is required where the table has regional ages, which is the US and Canada. A missing or unreadable one is refused with code `invalid`, and no cookie is set. If a `region` and a postal code both arrive and disagree, the higher age of majority applies. The check reads the block cookie first, so someone who was refused can't tick their way in, and then passes them as an adult. Nothing is stored. If birth month or year arrives with the tick, the birth information is checked and the tick is ignored. Only the boolean `true` counts: the string `"true"`, `1`, `false` or a missing field is checked as birth information and refused with code `invalid` when none is given. `blockCookie(secret, allowedFrom, secure = true)` is still there if your own handler turns someone away without calling the check. A refusal from `ageGateCheck` also carries `code`: `too-young` (under the country's consent age, which is 13 or more, and the block cookie is set), `blocked` (a valid block cookie from an earlier refusal) or `invalid` (an answer that couldn't be read). Host code can use it to send a child to your guardian sign-up without reading the message text.
 
 ```ts
 import { ageGateCheck, applyAgeGate } from '@extantape/payload-plugin-age-gate'
@@ -69,11 +69,11 @@ What the plugin does and doesn't cover of this today:
 
 - **Month and year only:** supported. The picker (`BirthMonthYear`) and the check never take a day.
 - **Ages by country:** supported. The check looks up the consent age and the age of majority for the country, and for the region where one is given and listed. A country that isn't in the table gets 13 and 18. Where a country's ages differ by region and no region is given, the highest applies. The table hasn't been checked by a lawyer.
-- **Tick box:** the plugin ships no checkbox. Your form shows it and builds its label. Pass its answer as `ofAge: true` and `ageGateCheck` handles the rest, as above.
+- **Tick box:** `AgeTickSignup` shows the country, the postal code and the pre-ticked box, with its label, and shows the birth picker when the box is unticked. It posts `ofAge` as the string `"true"` while ticked: your handler passes the boolean `true` to `ageGateCheck`. Use your own form if you prefer, and pass `ofAge: true` the same way.
 - **The block cookie on the ticked path:** `ageGateCheck` reads it for you and refuses with code `blocked`. If your handler skips the check, read it yourself with `blockedUntil`. The cookie slows a child down and doesn't stop one: clearing cookies or opening a private window gets past it, as it did before. The plugin can't enforce the local age either. A ticked box passes at whatever age its label names, so the label is your form's job.
-- **The tick names the local age:** a ticked box is a self-declaration at the age its label names, and the age check isn't run for it. The plugin doesn't build the label today, so your form does, from `ruleFor(country, region).majority`. With that label an 18-year-old in Alabama leaves the box unticked, gives birth month and year, and is flagged as a minor. If your form can't name the local age and shows a fixed "I'm 18 or older", ask everyone for birth month and year wherever `ruleFor(country, region).majority` is above 18. Otherwise an 18-year-old there who ticks the box is not flagged as a minor.
-- **Country:** the check needs a two-letter country along with the birth month and year, and refuses without one. The picker has no country field, so your form asks for it. On the ticked path the plugin does nothing with the country beyond the `ruleFor` lookup your form makes for the label.
-- **Postal code:** the plugin does nothing with it today. It is your form's own field for now: the check and `ruleFor` don't read it or work out a region from it. For a region's ages to apply, to the label and to the check, work out the region and pass `region` yourself.
+- **The tick names the local age:** a ticked box is a self-declaration at the age its label names, and the age check isn't run for it. `AgeTickSignup` builds the label from `tickAge`. With that label an 18-year-old in Alabama leaves the box unticked, gives birth month and year, and is flagged as a minor. If your own form shows a fixed "I'm 18 or older", ask everyone for birth month and year wherever `tickAge(country, postalCode)` is above 18. Otherwise an 18-year-old there who ticks the box is not flagged as a minor.
+- **Country and postal code:** both are required, as above. The postal code is used for the lookup and never stored or sent anywhere. A country that isn't in the table gets 13 and 18 with nothing to say so in the result, so check `isListed(country)` if you serve places the table lacks. Where the owner of the site wants a different default, pass your own `ages`.
+- **A tick-only refusal has no birth year to work from.** If your handler turns a ticked sign-up away itself, set the cookie with `blockCookie(secret, tickBlockUntil())`. `tickBlockUntil()` gives January two years on, so the block lasts at least a year and never holds a birth month. The cookie itself lives for 400 days.
 - **Guardian hand-off:** the plugin has no guardian step. A refusal carries a message and a `code`, and your form decides where to send the person. Use `code` on the server only, and show the same message either way, so a child who is probing learns nothing from the difference. If you route a refused child to a guardian sign-up, keep that address neutral, because a visible path tells anyone watching that the person was under the consent age.
 - **Guardian and child accounts:** putting a guardian's own sign-up, and the account a guardian opens for a child, through the same check is your job. The plugin doesn't enforce it. It checks only the answers you hand it.
 - **A guardian signs up from their own browser or device.** The block cookie stays on the browser the child used. `ageGateCheck` refuses anyone who sends it, whatever their age, and `blockedUntil` returns a value for them, which your handler turns into a refusal.
@@ -109,7 +109,7 @@ plugins: [
 
 // With @extantape/payload-plugin-signup, or your own form:
 const check = ageGateCheck({ secret: process.env.PAYLOAD_SECRET! })
-// check({ answers: { country, region, birthYear, birthMonth }, req }) → { refuse, setCookies? } | { flag: 'minor', userData } | undefined
+// check({ answers: { country, postalCode, birthYear, birthMonth }, req }) → { refuse, setCookies? } | { flag: 'minor', userData } | undefined
 // It reads the stay-blocked cookie from req.headers. Too young: set each of setCookies as a Set-Cookie header on your response.
 // After creating the user, record a minor with applyAgeGate(payload, { userId, userData, req }).
 // The update and your `onEvent` audit entry always commit together: the plugin opens a transaction unless your `req`
@@ -119,7 +119,7 @@ const check = ageGateCheck({ secret: process.env.PAYLOAD_SECRET! })
 // The fields can't be written through access-checked creates, so passing userData with overrideAccess: false would drop it.
 ```
 
-The picker, for your form: `import { BirthMonthYear } from '@extantape/payload-plugin-age-gate/client'`. It posts `birthMonth` and `birthYear`, and every word can be replaced for translation.
+The tick form, for your sign-up page: `import { AgeTickSignup } from '@extantape/payload-plugin-age-gate/client'`. It asks for country and postal code, starts with the box ticked and shows the picker when it's unticked. The picker alone, for your form: `import { BirthMonthYear } from '@extantape/payload-plugin-age-gate/client'`. It posts `birthMonth` and `birthYear`, and every word can be replaced for translation.
 
 The adult question: `POST /api/users/age-gate/adult` with `{ "adult": true | false }`, signed in.
 
