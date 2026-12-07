@@ -176,39 +176,45 @@ describe('unlisted countries are logged by code only', () => {
     const c = ageGateCheck({ secret })
     const { req, messages } = logged()
     c({ answers: { country: 'GB', ofAge: true }, req })
-    c({ answers: { country: 'AE', ofAge: true }, req })
+    c({ answers: { country: 'VN', ofAge: true }, req })
     expect(messages).toHaveLength(1)
-    expect(messages[0]).toContain('AE')
+    expect(messages[0]).toContain('VN')
     const bad = { headers: new Headers(), payload: { logger: { warn: () => { throw new Error('log down') } } } }
-    expect(ageGateCheck({ secret })({ answers: { country: 'AE', ofAge: true }, req: bad })).toBeUndefined()
-    expect(ageGateCheck({ secret })({ answers: { country: 'AE', birthYear: y - 10, birthMonth: 1 }, req: bad })?.code).toBe('too-young')
+    expect(ageGateCheck({ secret })({ answers: { country: 'VN', ofAge: true }, req: bad })).toBeUndefined()
+    expect(ageGateCheck({ secret })({ answers: { country: 'VN', birthYear: y - 10, birthMonth: 1 }, req: bad })?.code).toBe('too-young')
   })
   it('uses the host table: a country the host adds is not logged', () => {
     const { req, messages } = logged()
-    ageGateCheck({ secret, ages: { ...AGES, AE: { consent: 13, majority: 21 } } })({ answers: { country: 'AE', ofAge: true }, req })
+    ageGateCheck({ secret, ages: { ...AGES, VN: { consent: 13, majority: 18 } } })({ answers: { country: 'VN', ofAge: true }, req })
     expect(messages).toHaveLength(0)
   })
 })
 
 describe('the ages table', () => {
-  const EU_CONSENT: Record<string, number> = { AT: 14, BE: 13, BG: 14, HR: 16, CY: 14, CZ: 15, DK: 13, EE: 13, FI: 13, FR: 15, DE: 16, GR: 15, HU: 16, IE: 16, IT: 14, LV: 13, LT: 14, LU: 16, MT: 13, NL: 16, PL: 16, PT: 13, RO: 16, SK: 16, SI: 15, ES: 14, SE: 13 }
+  const EU_CONSENT: Record<string, number> = { AT: 14, BE: 13, BG: 14, HR: 16, CY: 14, CZ: 15, DK: 13, EE: 13, FI: 13, FR: 15, DE: 16, GR: 15, HU: 16, IE: 16, IT: 14, LV: 13, LT: 14, LU: 16, MT: 13, NL: 16, PL: 16, PT: 13, RO: 16, SK: 16, SI: 16, ES: 14, SE: 13 }
   it('covers every EU member with its Article 8 age, and the EEA and the UK', () => {
     expect(Object.keys(EU_CONSENT)).toHaveLength(27)
     for (const [c, age] of Object.entries(EU_CONSENT)) expect(AGES[c], c).toMatchObject({ consent: age, majority: 18 })
-    for (const c of ['NO', 'IS', 'LI', 'GB']) expect(isListed(c), c).toBe(true)
+    for (const c of ['IS', 'LI', 'GB']) expect(isListed(c), c).toBe(true)
+    expect(AGES.NO).toMatchObject({ consent: 15 })
   })
   it('covers the named markets, every consent age between 13 and 18', () => {
-    for (const c of ['JP', 'KR', 'CN', 'IN', 'SG', 'ID', 'PH', 'TH', 'VN', 'MY', 'TW', 'HK', 'AU', 'NZ', 'BR', 'MX', 'AR', 'ZA', 'IL', 'US', 'CA']) {
+    for (const c of ['AE', 'JP', 'KR', 'CN', 'IN', 'SG', 'ID', 'PH', 'TH', 'MY', 'TW', 'HK', 'AU', 'NZ', 'BR', 'MX', 'AR', 'ZA', 'IL', 'US', 'CA']) {
       expect(isListed(c), c).toBe(true)
       expect(AGES[c]!.consent, c).toBeGreaterThanOrEqual(13)
       expect(AGES[c]!.consent, c).toBeLessThanOrEqual(AGES[c]!.majority)
     }
     expect(AGES.IN).toMatchObject({ consent: 18 })
-    expect(AGES.VN).toMatchObject({ consent: 16 })
+    // Where sources split or point higher, the higher age is used.
+    expect(AGES.NZ).toMatchObject({ majority: 20 })
+    expect(AGES.BR).toMatchObject({ consent: 16 })
+    expect(AGES.ID).toMatchObject({ consent: 16 })
+    expect(AGES.AE).toMatchObject({ consent: 13, majority: 18 })
+    expect(isListed('AE')).toBe(true)
     expect(AGES.ZA).toMatchObject({ consent: 18 })
   })
   it('leaves the places with no confident source unlisted, so they get the defaults', () => {
-    for (const c of ['AE', 'SA']) {
+    for (const c of ['VN', 'SA']) {
       expect(isListed(c), c).toBe(false)
       expect(ruleFor(c)).toEqual({ consent: 13, majority: 18 })
     }
@@ -225,7 +231,13 @@ describe('the ages table', () => {
       expect(check({ answers: { country, birthYear: y - 20, birthMonth: 1 }, req }), country).toBeUndefined()
     }
   })
+  it('uses the higher age where the evidence split: Brazil 15 is refused, New Zealand 19 is a minor, Norway 14 is refused', () => {
+    expect(check({ answers: { country: 'BR', birthYear: y - 15, birthMonth: 1 }, req })?.code).toBe('too-young')
+    expect(check({ answers: { country: 'NZ', birthYear: y - 19, birthMonth: 1 }, req })?.flag).toBe('minor')
+    expect(check({ answers: { country: 'NO', birthYear: y - 14, birthMonth: 1 }, req })?.code).toBe('too-young')
+    expect(check({ answers: { country: 'SI', birthYear: y - 15, birthMonth: 1 }, req })?.code).toBe('too-young')
+  })
   it('needs no postal code where a country has no regions', () => {
-    for (const country of ['IN', 'JP', 'DE', 'BR', 'VN']) expect(check({ answers: { country, ofAge: true }, req }), country).toBeUndefined()
+    for (const country of ['IN', 'JP', 'DE', 'BR', 'VN', 'AE']) expect(check({ answers: { country, ofAge: true }, req }), country).toBeUndefined()
   })
 })

@@ -24,28 +24,28 @@ export const AGES: Record<string, AgeRule> = {
   // European Union (GDPR Art. 8: 13 to 16, chosen by each member state)
   AT: EU(14), BE: EU(13), BG: EU(14), HR: EU(16), CY: EU(14), CZ: EU(15), DK: EU(13), EE: EU(13), FI: EU(13),
   FR: EU(15), DE: EU(16), GR: EU(15), HU: EU(16), IE: EU(16), IT: EU(14), LV: EU(13), LT: EU(14), LU: EU(16),
-  MT: EU(13), NL: EU(16), PL: EU(16), PT: EU(13), RO: EU(16), SK: EU(16), SI: EU(15), ES: EU(14), SE: EU(13),
+  MT: EU(13), NL: EU(16), PL: EU(16), PT: EU(13), RO: EU(16), SK: EU(16), SI: { ...EU(16), note: 'sources split between 15 and 16; the higher is used' }, ES: EU(14), SE: EU(13),
   // European Economic Area and nearby
-  NO: { consent: 13, majority: 18 }, IS: { consent: 13, majority: 18 }, LI: { consent: 16, majority: 18 }, CH: { consent: 16, majority: 18 },
+  NO: { consent: 15, majority: 18, note: 'a rise from 13 to 15 was in consultation in 2025; the higher is used' }, IS: { consent: 13, majority: 18 }, LI: { consent: 16, majority: 18 }, CH: { consent: 16, majority: 18 },
   GB: { consent: 13, majority: 18, note: 'UK GDPR' },
   // Americas
   US: { consent: 13, majority: 18, note: 'COPPA; majority varies by state' },
   'US-AL': { consent: 13, majority: 19 }, 'US-NE': { consent: 13, majority: 19 }, 'US-MS': { consent: 13, majority: 21 },
   CA: { consent: 13, majority: 18, note: 'majority 19 in some provinces' },
   'CA-BC': { consent: 13, majority: 19 }, 'CA-NB': { consent: 13, majority: 19 }, 'CA-NL': { consent: 13, majority: 19 }, 'CA-NS': { consent: 13, majority: 19 }, 'CA-NT': { consent: 13, majority: 19 }, 'CA-NU': { consent: 13, majority: 19 }, 'CA-YT': { consent: 13, majority: 19 },
-  MX: { consent: 13, majority: 18 }, BR: { consent: 13, majority: 18 },
+  MX: { consent: 13, majority: 18 }, BR: { consent: 16, majority: 18, note: 'Law 15.211/2025 art. 24: accounts up to 16 linked to a guardian' },
   'CA-QC': { consent: 14, majority: 18, note: 'Quebec private-sector privacy act, parental consent under 14' },
   AR: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
   // Asia and Pacific
   JP: { consent: 13, majority: 18 }, KR: { consent: 14, majority: 19 }, TW: { consent: 13, majority: 18 }, CN: { consent: 14, majority: 18 },
   IN: { consent: 18, majority: 18, note: 'DPDP Act 2023: a child is under 18, parental consent' },
   PH: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
-  VN: { consent: 16, majority: 18, note: 'Decree 13/2023: parental consent under 16' },
   MY: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
   HK: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
-  TH: { consent: 13, majority: 20 }, ID: { consent: 13, majority: 21 }, SG: { consent: 13, majority: 21 },
-  AU: { consent: 13, majority: 18 }, NZ: { consent: 13, majority: 18 },
+  TH: { consent: 13, majority: 20 }, ID: { consent: 16, majority: 21, note: 'PP 17/2025: 16 for high-risk platforms; the higher is used' }, SG: { consent: 13, majority: 21 },
+  AU: { consent: 13, majority: 18 }, NZ: { consent: 13, majority: 20, note: 'Age of Majority Act 1970 may set 20; the higher is used' },
   // Middle East and Africa
+  AE: { consent: 13, majority: 18, note: 'majority 18 from 1 June 2026; no consent age found, 13 is the plugin minimum' },
   IL: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
   ZA: { consent: 18, majority: 18, note: 'POPIA: a child is under 18, consent of a competent person' },
   // Others

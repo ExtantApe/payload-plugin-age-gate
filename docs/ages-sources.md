@@ -2,88 +2,87 @@
 
 Where each entry in `src/ages.ts` comes from. **Consent** is the youngest age someone may sign up without a parent's consent (never below the plugin's minimum of 13). **Majority** is the age of legal adulthood.
 
-**How this was checked.** Entered on 2026-12-07 by naming the law that sets each age. The pages were not fetched in that session, so the Checked column says what was and wasn't confirmed. Treat every row as a lead for your own lawyer, and see the README: the table has not been checked by counsel. A row with no sourced rule is listed under Gaps.
+**Counsel has not checked this table.** Have your own lawyer check it for the places you serve.
 
-## Consent age: GDPR Article 8 (EU and EEA)
+The table was checked on 2026-12-07 by opening the pages named below where they would open. Rows by result (60 rows; the Canadian provinces are one row):
 
-Regulation (EU) 2016/679, Article 8(1): 16 by default, and a member state may set a lower age, not below 13. The national ages come from each state's data protection act. The EEA states apply the GDPR through the EEA Agreement.
+- **Confirmed from a fetched page:** 36. The status says which age, consent or majority. The other age in the row is unchecked.
+- **Secondary:** 5. The value matches a secondary source or a search snippet, because the official page was blocked or only a news article was found.
+- **Unsure:** 5. Sources split, or the evidence points higher. Where it points higher, the table takes the higher age, so uncertainty errs toward the stricter age.
+- **Unchecked:** 9. No page was opened.
+- **No source found:** 5. The value was in the table before this check and is kept.
 
-| Country | Consent | Majority | Source | Checked |
-|---|---|---|---|---|
-| AT | 14 | 18 | Datenschutzgesetz, section 4(4); ABGB section 21 | 2026-12-07, not fetched |
-| BE | 13 | 18 | Data protection act of 30 July 2018, article 7; Civil Code | 2026-12-07, not fetched |
-| BG | 14 | 18 | Personal Data Protection Act, article 25a | 2026-12-07, not fetched |
-| HR | 16 | 18 | Act on the Implementation of the GDPR (2018), article 19 | 2026-12-07, not fetched |
-| CY | 14 | 18 | Law 125(I)/2018, section 8 | 2026-12-07, not fetched |
-| CZ | 15 | 18 | Act 110/2019, section 7 | 2026-12-07, not fetched |
-| DK | 13 | 18 | Databeskyttelsesloven, section 6(2) | 2026-12-07, not fetched |
-| EE | 13 | 18 | Personal Data Protection Act, section 8 | 2026-12-07, not fetched |
-| FI | 13 | 18 | Tietosuojalaki 1050/2018, section 5 | 2026-12-07, not fetched |
-| FR | 15 | 18 | Loi Informatique et Libertes, article 45 | 2026-12-07, not fetched |
-| DE | 16 | 18 | GDPR Article 8 default; no lower national age | 2026-12-07, not fetched |
-| GR | 15 | 18 | Law 4624/2019, article 21 | 2026-12-07, not fetched |
-| HU | 16 | 18 | GDPR Article 8 default; no lower national age | 2026-12-07, not fetched |
-| IE | 16 | 18 | Data Protection Act 2018, section 31 | 2026-12-07, not fetched |
-| IT | 14 | 18 | Codice privacy, article 2-quinquies | 2026-12-07, not fetched |
-| LV | 13 | 18 | Personal Data Processing Law, section 9 | 2026-12-07, not fetched |
-| LT | 14 | 18 | Law on Legal Protection of Personal Data, article 5 | 2026-12-07, not fetched |
-| LU | 16 | 18 | GDPR Article 8 default; no lower national age | 2026-12-07, not fetched |
-| MT | 13 | 18 | Data Protection Act (Cap. 586), subsidiary legislation 586.11 | 2026-12-07, not fetched |
-| NL | 16 | 18 | UAVG, article 5 | 2026-12-07, not fetched |
-| PL | 16 | 18 | GDPR Article 8 default; no lower national age | 2026-12-07, not fetched |
-| PT | 13 | 18 | Law 58/2019, article 16 | 2026-12-07, not fetched |
-| RO | 16 | 18 | Law 190/2018 does not lower it; GDPR default | 2026-12-07, not fetched |
-| SK | 16 | 18 | Act 18/2018, section 15 | 2026-12-07, not fetched |
-| SI | 15 | 18 | ZVOP-2 (2022) | 2026-12-07, not fetched |
-| ES | 14 | 18 | LOPDGDD (Organic Law 3/2018), article 7 | 2026-12-07, not fetched |
-| SE | 13 | 18 | Dataskyddslagen (2018:218), chapter 2, section 4 | 2026-12-07, not fetched |
-| NO | 13 | 18 | Personopplysningsloven, section 5 | 2026-12-07, not fetched |
-| IS | 13 | 18 | Act 90/2018, article 9 | 2026-12-07, not fetched |
-| LI | 16 | 18 | GDPR Article 8 default through the EEA Agreement | 2026-12-07, not fetched |
-| GB | 13 | 18 | Data Protection Act 2018, section 9; Family Law Reform Act 1969 | 2026-12-07, not fetched |
+Most non-EU rows have no statutory digital-consent age, so their consent of 13 is the plugin minimum. Most majority ages were not checked: the EU rows assume 18.
 
-## Other places
+Kind is primary (a statute or regulator) or secondary (a law firm, tracker, translation or news). Fetched says whether the page was opened.
 
-| Place | Consent | Majority | Source and note | Checked |
-|---|---|---|---|---|
-| US | 13 | 18 | COPPA, 15 U.S.C. 6501 and 16 CFR part 312 (13); state laws set majority | 2026-12-07, not fetched |
-| US-AL, US-NE | 13 | 19 | Ala. Code 26-1-1; Neb. Rev. Stat. 43-2101 | 2026-12-07, not fetched |
-| US-MS | 13 | 21 | Miss. Code 1-3-27 | 2026-12-07, not fetched |
-| CA | 13 | 18 | PIPEDA guidance (consent of a minor); provincial age of majority acts | 2026-12-07, not fetched |
-| CA-BC, CA-NB, CA-NL, CA-NS, CA-NT, CA-NU, CA-YT | 13 | 19 | Each province's or territory's age of majority act | 2026-12-07, not fetched |
-| CA-QC | 14 | 18 | Act respecting the protection of personal information in the private sector, section 4.1 (Law 25 of 2021): parental consent under 14; Civil Code of Quebec, article 153 | 2026-12-07, not fetched |
-| MX | 13 | 18 | Constitution, article 34. No digital-consent age, so 13 is the plugin minimum | 2026-12-07, not fetched |
-| AR | 13 | 18 | Civil and Commercial Code, article 25 (adolescent from 13, adult at 18). No digital-consent age | 2026-12-07, not fetched |
-| BR | 13 | 18 | LGPD article 14; Estatuto da Crianca e do Adolescente. See the Brazil gap | 2026-12-07, not fetched |
-| JP | 13 | 18 | Civil Code article 4 (18 since 2022). APPI sets no digital-consent age, so 13 is the plugin minimum | 2026-12-07, not fetched |
-| KR | 14 | 19 | Personal Information Protection Act, article 22-2 (under 14); Civil Code article 4 (19) | 2026-12-07, not fetched |
-| CN | 14 | 18 | Provisions on the Cyber Protection of Children's Personal Information (2019), under 14; Civil Code article 17 | 2026-12-07, not fetched |
-| TW | 13 | 18 | Civil Code article 12 (18 since 2023). No digital-consent age | 2026-12-07, not fetched |
-| IN | 18 | 18 | Digital Personal Data Protection Act 2023, sections 2(f) and 9 (a child is under 18, verifiable parental consent); Indian Majority Act 1875 | 2026-12-07, not fetched |
-| PH | 13 | 18 | Republic Act 6809 (18). Data Privacy Act 2012 has no digital-consent age | 2026-12-07, not fetched |
-| VN | 16 | 18 | Decree 13/2023/ND-CP, article 20 (parental consent under 16); Civil Code 2015, article 20 | 2026-12-07, not fetched |
-| MY | 13 | 18 | Age of Majority Act 1971. PDPA 2010 has no digital-consent age | 2026-12-07, not fetched |
-| HK | 13 | 18 | Age of Majority (Related Provisions) Ordinance, Cap. 410. PDPO has no digital-consent age | 2026-12-07, not fetched |
-| TH | 13 | 20 | Civil and Commercial Code, section 19 (20) | 2026-12-07, not fetched |
-| ID | 13 | 21 | Civil Code, article 330 (21). See the Indonesia gap | 2026-12-07, not fetched |
-| SG | 13 | 21 | Age of Majority Act 1999 | 2026-12-07, not fetched |
-| AU | 13 | 18 | Privacy Act 1988 guidance; state age of majority acts | 2026-12-07, not fetched |
-| NZ | 13 | 18 | Privacy Act 2020 has no digital-consent age. The 18 has no confident source here, see the NZ gap | 2026-12-07, not fetched |
-| IL | 13 | 18 | Legal Capacity and Guardianship Law 1962, section 3. Privacy Protection Law has no digital-consent age | 2026-12-07, not fetched |
-| ZA | 18 | 18 | POPIA sections 1, 34 and 35 (a child is under 18; consent of a competent person); Children's Act 38 of 2005, section 17 | 2026-12-07, not fetched |
-| RU | 14 | 18 | Civil Code articles 21 and 26 (majority 18; minors 14 to 17 act with consent of a parent). The consent age of 14 has no confident source, see the RU and UA gap | 2026-12-07, not fetched |
-| UA | 14 | 18 | Civil Code articles 32 and 34 (majority 18). The consent age of 14 has no confident source, see the RU and UA gap | 2026-12-07, not fetched |
+| Code | Consent | Majority | Source URL | Kind | Fetched | Status | Note |
+|---|---|---|---|---|---|---|---|
+| AT | 14 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. The page cites section 14(4); an earlier draft said 4(4). The statute was not opened. |
+| BE | 13 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| BG | 14 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. The page cites section 25c; an earlier draft said 25a. The statute was not opened. |
+| HR | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| CY | 14 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| CZ | 15 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| DK | 13 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| EE | 13 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| FI | 13 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| FR | 15 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| DE | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| GR | 15 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| HU | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| IE | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| IT | 14 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| LV | 13 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. The page cites section 33; an earlier draft said 9. The statute was not opened. |
+| LT | 14 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. The page cites section 6; an earlier draft said 5. The statute was not opened. |
+| LU | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| MT | 13 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| NL | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| PL | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| PT | 13 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| RO | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| SK | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| ES | 14 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| SE | 13 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
+| SI | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ ; https://www.linklaters.com/en/insights/data-protected/data-protected---slovenia | secondary | fetched 2026-12-07 (first); not fetched (second, snippet only) | unsure | The fetched page says 16 and calls 15 only proposed. Law-firm snippets say 15 since ZVOP-2 took effect on 26 January 2023. The higher age is used. Majority unchecked. |
+| NO | 15 | 18 | https://www.medietilsynet.no/globalassets/dokumenter/horinger/2025-horingssvar/medietilsynets-horingssvar--endringer-i-personopplysningsloven--aldersgrense-for-barns-samtykke-ved-bruk-av-informasjonssamfunnstjenester.pdf | secondary | not fetched (2026-12-07), search snippet | unsure | 13 now. A rise to 15 was in consultation in 2025 and its status is unknown, so the higher age is used. Majority unchecked. |
+| IS | 13 | 18 | none | none | not fetched (2026-12-07) | no source found | Kept as before. |
+| LI | 16 | 18 | none | none | not fetched (2026-12-07) | no source found | Kept as before. |
+| CH | 16 | 18 | https://childreninthedigitalworld.twobirds.com/home/switzerland | secondary | not fetched (2026-12-07), snippet only | no source found | Switzerland has no statutory consent age (capacity is judged case by case, 13 is customary per a snippet). The 16 has no source and is kept as before. |
+| GB | 13 | 18 | https://www.legislation.gov.uk/eur/2016/679/article/8 | primary | fetched 2026-12-07 | confirmed (consent) | UK GDPR Article 8. The Data Protection Act 2018 section 9 was omitted on 31 December 2020. Majority unchecked. |
+| US | 13 | 18 | none | none | not fetched (2026-12-07) | unchecked | Not checked here. |
+| US-AL | 13 | 19 | https://alaleg.gov/code-of-alabama?section=26-1-1 | primary | fetched 2026-12-07 (section heading only, no full text) | confirmed (majority) | Heading: "Age of Majority Designated as 19 Years". |
+| US-NE | 13 | 19 | https://nebraskalegislature.gov/laws/statutes.php?statute=43-2101 | primary | fetched 2026-12-07 | confirmed (majority) | "All persons under nineteen years of age are declared to be minors"; some rights come at 18. |
+| US-MS | 13 | 21 | https://legalfix.com/statutes/state-codes/mississippi/title-1/chapter-3/section-1-3-27 | secondary | not fetched (2026-12-07) (429; Justia gave 403) | secondary | 21 per search snippets (legalfix, legiscan). Contracts are 18 in one version. |
+| CA | 13 | 18 | none | none | not fetched (2026-12-07) | unchecked | Not checked here. |
+| CA-BC, CA-NB, CA-NL, CA-NS, CA-NT, CA-NU, CA-YT | 13 | 19 | none | none | not fetched (2026-12-07) | unchecked | Not checked here. |
+| CA-QC | 14 | 18 | https://www.legisquebec.gouv.qc.ca/en/document/cs/P-39.1 | primary (blocked, 403) | not fetched (2026-12-07), snippets only | secondary | 14 in sections 4.1 and 14 per snippets; majority 18 per Quebec government and OACIQ snippets. |
+| MX | 13 | 18 | none | none | not fetched (2026-12-07) | unchecked | Not checked here. |
+| AR | 13 | 18 | none | none | not fetched (2026-12-07) | unchecked | Not checked here. |
+| BR | 16 | 18 | https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/Lei/L15211.htm | primary | fetched 2026-12-07 (article 24 only) | unsure | Law 15.211/2025 article 24: accounts of users up to 16 are linked to a guardian. The higher age is used. Majority unchecked. |
+| JP | 13 | 18 | https://childreninthedigitalworld.twobirds.com/home/japan | secondary | fetched 2026-12-07 | confirmed (majority) | Majority 18 since the Civil Code revision of 1 April 2022. No statutory consent age (guidance says parental consent up to 12 to 15), so 13 is the plugin minimum. |
+| KR | 14 | 19 | https://prighter.com/resources/laws/korean-pipa/main/articles/article-22-2 | secondary | fetched 2026-12-07 | confirmed (consent) | PIPA article 22-2(1), English translation: 14. Majority 19 unchecked. |
+| CN | 14 | 18 | https://www.hunton.com/privacy-and-cybersecurity-law-blog/china-issues-provisions-on-cyber-protection-of-childrens-personal-information | secondary | fetched 2026-12-07 | confirmed (consent) | Children are minors under 14 (7 October 2019 post). Majority unchecked. |
+| TW | 13 | 18 | https://mojlaw.moj.gov.tw/ENG/LawContentE.aspx?LSID=FL001352 | primary | fetched 2026-12-07 | confirmed (majority) | Indirect: the Enforcement Act article 3-1 refers to the revised Civil Code articles 12 and 13, in force 1 January 2023. Article 12 itself was not shown. No statutory consent age, so 13 is the plugin minimum. |
+| IN | 18 | 18 | https://www.indiacode.nic.in/bitstream/123456789/22037/2/a2023-22.pdf | primary (blocked, 403) | not fetched (2026-12-07), snippets only | secondary | 18 per snippets of the Digital Personal Data Protection Act 2023. Majority unchecked. |
+| PH | 13 | 18 | none | none | not fetched (2026-12-07) | unchecked | Not checked here. |
+| MY | 13 | 18 | none | none | not fetched (2026-12-07) | unchecked | Not checked here. |
+| HK | 13 | 18 | none | none | not fetched (2026-12-07) | unchecked | Not checked here. |
+| TH | 13 | 20 | https://library.siam-legal.com/?p=44 | secondary | fetched 2026-12-07 | confirmed (majority) | Civil and Commercial Code section 19, a translation: a minor stops being one on completing 20 years. No statutory consent age, so 13 is the plugin minimum. |
+| ID | 16 | 21 | https://en.antaranews.com/news/407207/indonesia-sets-age-limits-on-digital-platforms-to-protect-children | secondary | not fetched (2026-12-07), news snippet | unsure | PP 17/2025 per snippets: 16 for high-risk platforms, 13 for lower-risk. The higher age is used. Majority 21 unchecked. |
+| SG | 13 | 21 | https://www.mlaw.gov.sg/news/parliamentary-speeches/second-reading-speech-on-civil-law-amendment-bill-by-senior-minister-of-state-assoc-prof-ho-peng-kee/ | secondary | not fetched (2026-12-07), snippet (sso.agc.gov.sg gave 403) | secondary | 21 per Ministry of Law snippets. Contractual capacity was lowered to 18 in 2009. |
+| AU | 13 | 18 | https://childreninthedigitalworld.twobirds.com/home/australia | secondary | fetched 2026-12-07 | confirmed (majority) | The Privacy Act 1988 and the Online Safety Act 2021 define a child as under 18. No fixed consent age (presumed capacity over 15 in privacy guidance), so 13 is the plugin minimum. |
+| NZ | 13 | 20 | https://www.legislation.govt.nz/act/public/1970/137/en/latest/ | primary (blocked, 403) | not fetched (2026-12-07), search snippet | unsure | A search snippet says the Age of Majority Act 1970 section 4 sets 20. The higher age is used. The page was not opened. |
+| IL | 13 | 18 | none | none | not fetched (2026-12-07) | unchecked | Not checked here. |
+| ZA | 18 | 18 | http://www.acts.co.za/protection-of-personal-information-/1__definitions | secondary | fetched 2026-12-07 | confirmed (consent) | POPIA section 1: a child is under 18; consent by a competent person. Majority unchecked. |
+| RU | 14 | 18 | none | none | not fetched (2026-12-07) | no source found | Kept as before. |
+| UA | 14 | 18 | none | none | not fetched (2026-12-07) | no source found | Kept as before. A DLA Piper snippet says the Data Protection Law has no child-specific consent rule. |
+| AE | 13 | 18 | https://www.clydeco.com/en/insights/2026/01/change-in-the-uae-s-age-of-legal-capacity | secondary | fetched 2026-12-07 (a January 2026 article, written before official publication) | secondary | Majority 18 by Federal Decree-Law 25/2025, in force 1 June 2026 (a snippet of a 31 May 2026 news item agrees). No consent age found, so 13 is the plugin minimum. |
 
 ## Gaps
 
-Countries left unlisted, so they get 13 and 18 and a warning in the log: **AE** (the federal data protection decree sets no age, and the age of majority is stated differently across the civil and personal status laws, so no confident rule) and **SA** (the Personal Data Protection Law sets no digital-consent age and no confident official statement of the majority age was found).
-
-Entries kept in the table that need a better source:
-
-- **CH and LI:** CH 16 and LI 16 have no confident source. Switzerland's data protection act has no digital-consent age. They were in the table before this file and stay, since 16 is the protective choice.
-- **BR:** the Digital Statute of Children and Adolescents (Law 15.211 of 2025) may require accounts of people under 16 to be linked to a guardian. Not confirmed, so 13 stays.
-- **ID:** Government Regulation 17/2025 on child protection online may set age tiers under 18. Not confirmed, so 13 stays. The 21 comes from the Civil Code and other Indonesian laws use 18.
-- **NZ:** the age of majority in New Zealand statutes isn't a single number across the Age of Majority Act and other laws, and I wasn't sure which applies here. 18 stays as before.
-- **US territories:** Puerto Rico and others follow the US row (18). Their own ages haven't been looked up.
-- **JP, TW, PH, MY, HK, IL, MX, AR, AU:** no statutory digital-consent age was found, so consent is the plugin's minimum of 13.
-- **RU and UA:** consent 14 was in the table before this file and has no confident source.
+- **VN is not in the table,** so it gets 13 and 18 and a warning in the log. The earlier 16 had no source. Decree 13/2023 uses age 7 for a child's own consent, and Law 91/2025 and Decree 356/2025 replaced it on 1 January 2026. https://english.luatvietnam.vn/decree-no-356-2025-nd-cp-dated-december-31-2025-of-the-government-detailing-a-number-of-articles-and-measures-for-the-implementation-of-the-law-on-p-422896-doc1.html was not opened.
+- **SA is not in the table,** so it gets the defaults and a warning. No usable source was found (one academic snippet says 18).
+- **Not checked yet:** country data protection authority pages, which would be the primary source for the EU rows, and EUR-Lex. The plugin's reading of Australia's under-16 social media rule should be read from its text.
+- **Rows that need a reader:** the unsure and unchecked rows above, and every majority age marked unchecked.
+- **Also fetched:** https://gdpr-info.eu/art-8-gdpr/ for Article 8(1): the default is 16, and member states may go as low as 13.
