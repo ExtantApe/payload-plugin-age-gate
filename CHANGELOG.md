@@ -2,13 +2,18 @@
 
 ## Unreleased
 
+Meant for 0.4.0 (owner's ruling): country and postal code stay required on the tick path, which changes 0.3.0 behavior. The version isn't bumped here.
+
+- **The ages table covers more places.** Every EU and EEA country keeps its GDPR Article 8 age (13 to 16) and the UK stays. Newly listed: IN (18, a child is under 18), ZA (18), VN (16), PH, MY, HK, AR and IL (13 and 18), and Quebec (14). JP, KR, CN, SG, ID, TH, TW, AU, NZ, BR and MX were already there. AE and SA are left unlisted because no confident source was found. `docs/ages-sources.md` lists the law behind each row and the gaps. **Behavior change:** people under 18 in India and South Africa are now refused, and a Quebec postal code gives consent age 14.
+- **An unlisted country is logged.** `ageGateCheck` still applies 13 and 18, and warns once per country through `req.payload.logger.warn`, with the country code only.
+
 - **Postal codes pick the region.** `regionFromPostal(country, postal)` reads a US ZIP code (Alabama and Nebraska 19, Mississippi 21) or a Canadian code (by its first letter) and `ruleForPostal` and `tickAge` give the local rule, so a US visitor gets their own state's age and not the 21 that `ruleFor('US')` gives with no region. A missing or invalid code gives the highest age of the country's regions. `isListed` and `hasRegions` say whether the table knows a country or has regional rules for it. Nothing about the postal code is stored.
 - **`ageGateCheck` reads `postalCode`.** **Behavior change, host action needed:** a valid two-letter `country` is now required on every path, including the tick-only path, and a `postalCode` (or a `region`) is required where the table has regional ages (US, Canada). A missing or unreadable one is refused with code `invalid` and no cookie, where before the tick path passed with no country. If a region and a postal code both arrive, the higher age of majority applies. Hosts that already send `country` and `ofAge: true` must add `postalCode`.
-- **`tickBlockUntil()`** gives the January two years on, for a host refusing a ticked sign-up that has no birth year: `blockCookie(secret, tickBlockUntil())`.
+- **`tickBlockUntil()`** gives January of next year, for a host refusing a ticked sign-up that has no birth year: `blockCookie(secret, tickBlockUntil())`.
 - **`AgeTickSignup`** (from `/client`): country, postal code and a box that starts ticked, labeled with the local age ("I'm 19 or older" in Alabama), and the birth picker when it is unticked.
-- The README's recommended sign-up and the status count (76 tests) are updated.
+- The README's recommended sign-up and the status count (85 tests) are updated.
 
-Tested: 23 new tests. Postal mapping at the edges of each US range and for every Canadian letter, invalid formats, the territories, unlisted countries, the check with country and postal code on the tick and birth paths (Texas, Alabama and Mississippi), a region and postal code that disagree, a refused under-13 who then ticks, the tick block date and its cookie round trip, and the form's markup rendered on the server.
+Tested: 32 new tests. Postal mapping at the edges of each US range and for every Canadian letter, invalid formats, the territories, unlisted countries, the check with country and postal code on the tick and birth paths (Texas, Alabama and Mississippi), a region and postal code that disagree, a refused under-13 who then ticks, the tick block date and its cookie round trip, the logging of unlisted countries (once, code only, a throwing logger changes nothing, a host table), the table (all 27 EU ages, the EEA and UK, every named market, AE and SA unlisted, Quebec, IN and ZA refusing under 18) and the form's markup rendered on the server.
 Not tested: the form in a browser or with a screen reader, and the US ZIP ranges against a full USPS table (only the Alabama, Nebraska and Mississippi ranges and the edges beside them). Territories and military ZIP codes get the country's rule. The ages table still hasn't been checked by a lawyer.
 
 ## 0.3.0 (2026-12-06)

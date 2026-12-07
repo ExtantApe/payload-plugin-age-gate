@@ -146,12 +146,86 @@ describe('the check with country and postal code', () => {
 })
 
 describe('the date a tick-only refusal blocks until', () => {
-  it('is January two years on, which the block cookie holds and reads back', () => {
+  it('is January of next year, which the block cookie holds and reads back', () => {
     const now = new Date('2026-12-07T12:00:00Z')
-    expect(tickBlockUntil(now)).toBe('2028-01')
+    expect(tickBlockUntil(now)).toBe('2027-01')
     const cookie = blockCookie(secret, tickBlockUntil(now)).split(';')[0]!
-    expect(blockedUntil(secret, cookie, now)).toBe('2028-01')
-    expect(blockedUntil(secret, cookie, new Date('2028-01-02T00:00:00Z'))).toBeNull()
-    expect(tickBlockUntil(new Date('2026-01-01T00:00:00Z'))).toBe('2028-01')
+    expect(blockedUntil(secret, cookie, now)).toBe('2027-01')
+    expect(blockedUntil(secret, cookie, new Date('2027-01-02T00:00:00Z'))).toBeNull()
+    expect(tickBlockUntil(new Date('2026-01-01T00:00:00Z'))).toBe('2027-01')
+    expect(tickBlockUntil(new Date('2026-12-31T23:59:59Z'))).toBe('2027-01')
+  })
+})
+
+describe('unlisted countries are logged by code only', () => {
+  const logged = (): { req: { headers: Headers; payload: { logger: { warn: (m: string) => void } } }; messages: string[] } => {
+    const messages: string[] = []
+    return { req: { headers: new Headers(), payload: { logger: { warn: (m: string) => void messages.push(m) } } }, messages }
+  }
+  it('still applies 13 and 18, and warns once per country with nothing but the code', () => {
+    const c = ageGateCheck({ secret })
+    const { req, messages } = logged()
+    expect(c({ answers: { country: 'xx', ofAge: true }, req })).toBeUndefined()
+    expect(c({ answers: { country: 'XX', birthYear: y - 15, birthMonth: 1, postalCode: 'secret-code' }, req })?.flag).toBe('minor')
+    expect(c({ answers: { country: 'QQ', ofAge: true }, req })).toBeUndefined()
+    expect(messages).toHaveLength(2)
+    expect(messages[0]).toContain('XX')
+    expect(messages.join(' ')).not.toMatch(/secret-code|birth|20\d\d/)
+  })
+  it('does not warn for a listed country, and a throwing logger changes nothing', () => {
+    const c = ageGateCheck({ secret })
+    const { req, messages } = logged()
+    c({ answers: { country: 'GB', ofAge: true }, req })
+    c({ answers: { country: 'AE', ofAge: true }, req })
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('AE')
+    const bad = { headers: new Headers(), payload: { logger: { warn: () => { throw new Error('log down') } } } }
+    expect(ageGateCheck({ secret })({ answers: { country: 'AE', ofAge: true }, req: bad })).toBeUndefined()
+    expect(ageGateCheck({ secret })({ answers: { country: 'AE', birthYear: y - 10, birthMonth: 1 }, req: bad })?.code).toBe('too-young')
+  })
+  it('uses the host table: a country the host adds is not logged', () => {
+    const { req, messages } = logged()
+    ageGateCheck({ secret, ages: { ...AGES, AE: { consent: 13, majority: 21 } } })({ answers: { country: 'AE', ofAge: true }, req })
+    expect(messages).toHaveLength(0)
+  })
+})
+
+describe('the ages table', () => {
+  const EU_CONSENT: Record<string, number> = { AT: 14, BE: 13, BG: 14, HR: 16, CY: 14, CZ: 15, DK: 13, EE: 13, FI: 13, FR: 15, DE: 16, GR: 15, HU: 16, IE: 16, IT: 14, LV: 13, LT: 14, LU: 16, MT: 13, NL: 16, PL: 16, PT: 13, RO: 16, SK: 16, SI: 15, ES: 14, SE: 13 }
+  it('covers every EU member with its Article 8 age, and the EEA and the UK', () => {
+    expect(Object.keys(EU_CONSENT)).toHaveLength(27)
+    for (const [c, age] of Object.entries(EU_CONSENT)) expect(AGES[c], c).toMatchObject({ consent: age, majority: 18 })
+    for (const c of ['NO', 'IS', 'LI', 'GB']) expect(isListed(c), c).toBe(true)
+  })
+  it('covers the named markets, every consent age between 13 and 18', () => {
+    for (const c of ['JP', 'KR', 'CN', 'IN', 'SG', 'ID', 'PH', 'TH', 'VN', 'MY', 'TW', 'HK', 'AU', 'NZ', 'BR', 'MX', 'AR', 'ZA', 'IL', 'US', 'CA']) {
+      expect(isListed(c), c).toBe(true)
+      expect(AGES[c]!.consent, c).toBeGreaterThanOrEqual(13)
+      expect(AGES[c]!.consent, c).toBeLessThanOrEqual(AGES[c]!.majority)
+    }
+    expect(AGES.IN).toMatchObject({ consent: 18 })
+    expect(AGES.VN).toMatchObject({ consent: 16 })
+    expect(AGES.ZA).toMatchObject({ consent: 18 })
+  })
+  it('leaves the places with no confident source unlisted, so they get the defaults', () => {
+    for (const c of ['AE', 'SA']) {
+      expect(isListed(c), c).toBe(false)
+      expect(ruleFor(c)).toEqual({ consent: 13, majority: 18 })
+    }
+  })
+  it('gives Quebec 14, and a Quebec postal code finds it', () => {
+    expect(ruleForPostal('CA', 'H2Y 1A1').rule).toMatchObject({ consent: 14, majority: 18 })
+    expect(ruleForPostal('CA', 'M5V 1A1').rule).toMatchObject({ consent: 13 })
+    expect(check({ answers: { country: 'CA', postalCode: 'H2Y 1A1', birthYear: y - 13, birthMonth: 1 }, req })?.code).toBe('too-young')
+    expect(check({ answers: { country: 'CA', postalCode: 'M5V 1A1', birthYear: y - 14, birthMonth: 1 }, req })?.flag).toBe('minor')
+  })
+  it('blocks a 16-year-old in India and South Africa, and passes a 20-year-old', () => {
+    for (const country of ['IN', 'ZA']) {
+      expect(check({ answers: { country, birthYear: y - 16, birthMonth: 1 }, req })?.code, country).toBe('too-young')
+      expect(check({ answers: { country, birthYear: y - 20, birthMonth: 1 }, req }), country).toBeUndefined()
+    }
+  })
+  it('needs no postal code where a country has no regions', () => {
+    for (const country of ['IN', 'JP', 'DE', 'BR', 'VN']) expect(check({ answers: { country, ofAge: true }, req }), country).toBeUndefined()
   })
 })

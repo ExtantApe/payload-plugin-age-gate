@@ -3,7 +3,7 @@
  * age of majority (legal adult). Keys are ISO 3166-1 alpha-2 country codes, or "CC-RR" for a region whose age differs
  * from its country's (US states, for example).
  *
- * NOT LEGAL ADVICE, AND NOT YET CHECKED BY COUNSEL. These values come from public summaries of GDPR Article 8 national
+ * NOT LEGAL ADVICE, AND NOT YET CHECKED BY COUNSEL. See docs/ages-sources.md for the law behind each entry. These values come from public summaries of GDPR Article 8 national
  * choices, COPPA (US) and national civil codes, as at 2026-11. Each site using this plugin must have its own lawyer
  * check them for the places it serves before relying on them. Pass your own `ages` option to override any entry.
  */
@@ -34,10 +34,20 @@ export const AGES: Record<string, AgeRule> = {
   CA: { consent: 13, majority: 18, note: 'majority 19 in some provinces' },
   'CA-BC': { consent: 13, majority: 19 }, 'CA-NB': { consent: 13, majority: 19 }, 'CA-NL': { consent: 13, majority: 19 }, 'CA-NS': { consent: 13, majority: 19 }, 'CA-NT': { consent: 13, majority: 19 }, 'CA-NU': { consent: 13, majority: 19 }, 'CA-YT': { consent: 13, majority: 19 },
   MX: { consent: 13, majority: 18 }, BR: { consent: 13, majority: 18 },
+  'CA-QC': { consent: 14, majority: 18, note: 'Quebec private-sector privacy act, parental consent under 14' },
+  AR: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
   // Asia and Pacific
   JP: { consent: 13, majority: 18 }, KR: { consent: 14, majority: 19 }, TW: { consent: 13, majority: 18 }, CN: { consent: 14, majority: 18 },
+  IN: { consent: 18, majority: 18, note: 'DPDP Act 2023: a child is under 18, parental consent' },
+  PH: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
+  VN: { consent: 16, majority: 18, note: 'Decree 13/2023: parental consent under 16' },
+  MY: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
+  HK: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
   TH: { consent: 13, majority: 20 }, ID: { consent: 13, majority: 21 }, SG: { consent: 13, majority: 21 },
   AU: { consent: 13, majority: 18 }, NZ: { consent: 13, majority: 18 },
+  // Middle East and Africa
+  IL: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
+  ZA: { consent: 18, majority: 18, note: 'POPIA: a child is under 18, consent of a competent person' },
   // Others
   RU: { consent: 14, majority: 18 }, UA: { consent: 14, majority: 18 },
 }

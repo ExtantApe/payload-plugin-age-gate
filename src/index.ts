@@ -5,7 +5,7 @@ import { APIError, commitTransaction, createLocalReq, initTransaction, killTrans
 
 import { isStaff } from './access.js'
 import { AGES, DEFAULT_RULE, maxMajority, ruleFor, type AgeRule } from './ages.js'
-import { hasRegions, regionFromPostal } from './postal.js'
+import { hasRegions, isListed, regionFromPostal } from './postal.js'
 import { ageCheck, askAgainUntil, capFor, coarsen, isMinor, type AgeResult } from './check.js'
 
 export { AGES, DEFAULT_RULE, maxMajority, ruleFor, type AgeRule } from './ages.js'
@@ -102,11 +102,11 @@ export type SignupAnswers = { country?: unknown; region?: unknown; postalCode?: 
 export type AgeGateRefusal = 'too-young' | 'blocked' | 'invalid'
 
 /**
- * The January a refusal with no birth year blocks until, for a host that turns someone away on the tick-only path
- * (there is no year to work from). It is January two years on, so the block is never shorter than a year, and it is
- * never a birth month. Pass it to `blockCookie`.
+ * The January a refusal with no birth year blocks until, for a host that turns someone away on the tick-only path.
+ * There is no birth year to work from, so it is January of next year: the earliest a person who is refused now could
+ * have a birthday year that qualifies. It is never a birth month. Pass it to `blockCookie`.
  */
-export const tickBlockUntil = (now = new Date()): string => `${now.getUTCFullYear() + 2}-01`
+export const tickBlockUntil = (now = new Date()): string => `${now.getUTCFullYear() + 1}-01`
 
 /** What `ageGateCheck` answers: nothing for an adult. */
 export type AgeGateCheckResult = { refuse?: string; code?: AgeGateRefusal; setCookies?: string[]; flag?: 'minor'; userData?: { minorUntil: string; minorCap: string } } | undefined
@@ -121,7 +121,9 @@ export type AgeGateCheckResult = { refuse?: string; code?: AgeGateRefusal; setCo
  */
 export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 'secret'>) {
   assertSecret(opts.secret)
-  return ({ answers, req }: { answers?: SignupAnswers; req: Pick<PayloadRequest, 'headers'> }): AgeGateCheckResult => {
+  // Each country missing from the table is logged once per check, so a busy sign-up page doesn't fill the log.
+  const warned = new Set<string>()
+  return ({ answers, req }: { answers?: SignupAnswers; req: Pick<PayloadRequest, 'headers'> & { payload?: { logger?: { warn?: (message: string) => unknown } } } }): AgeGateCheckResult => {
     const blocked = readBlock(opts.secret, req.headers.get('cookie'), new Date())
     // An old cookie that holds a month is swapped for a year-only one, so the month doesn't stay on a shared device.
     if (blocked) return { refuse: tooYoungMessage(blocked.until), code: 'blocked', ...(blocked.month ? { setCookies: [blockCookie(opts.secret, blocked.until)] } : {}) }
@@ -131,6 +133,16 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
     // unreadable answer is refused with code `invalid` and no cookie.
     const country = String(a.country ?? '').trim()
     if (!/^[A-Za-z]{2}$/.test(country)) return { refuse: 'Choose your country.', code: 'invalid' }
+    // A country the table doesn't know gets the defaults (13 and 18). Say so in the log, with the country code only.
+    const code = country.toUpperCase()
+    if (!isListed(code, opts.ages) && !warned.has(code)) {
+      warned.add(code)
+      try {
+        req.payload?.logger?.warn?.(`age-gate: country ${code} is not in the ages table, so the defaults (13 and 18) apply.`)
+      } catch {
+        // A logger that throws must not change the answer.
+      }
+    }
     const given = a.region ? String(a.region) : null
     let region = given
     const hasPostal = a.postalCode !== undefined && a.postalCode !== null && String(a.postalCode).trim() !== ''
