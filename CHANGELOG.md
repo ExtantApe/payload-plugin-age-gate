@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-07)
 
-Meant for 0.4.0 (owner's ruling): country and postal code stay required on the tick path, which changes 0.3.0 behavior. The version isn't bumped here.
+Country and postal code are required on the tick path (owner's ruling), which changes 0.3.0 behavior.
 
 - **The ages table covers more places, checked against sources.** Every EU and EEA country keeps its GDPR Article 8 age (13 to 16) and the UK stays. Newly listed: IN (18, a child is under 18), ZA (18), AE (majority 18 from 1 June 2026, consent at the plugin minimum), PH, MY, HK, AR and IL (13 and 18), and Quebec (14). `docs/ages-sources.md` gives every row's source URL, whether it is primary or secondary and whether the page was opened, with counts of confirmed, secondary, unsure and unchecked rows. Where sources split or pointed higher, the higher age is used: NZ majority 20, BR and ID consent 16, SI consent 16 and NO consent 15. VN is not in the table (its rule changed on 1 January 2026 and the 16 had no source), and SA is unlisted, so both get the defaults and a log line. CH, LI, IS, RU and UA keep their values and are marked "no source found". The table has not been checked by counsel. **Behavior change:** people under 18 in India and South Africa, under 16 in Brazil, Indonesia, Slovenia and the rest of the listed 16s, and under 15 in Norway are now refused; New Zealand adults count from 20.
 - **An unlisted country is logged.** `ageGateCheck` still applies 13 and 18, and warns once per country through `req.payload.logger.warn`, with the country code only.
