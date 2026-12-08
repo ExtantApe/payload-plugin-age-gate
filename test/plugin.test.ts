@@ -3,7 +3,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { buildConfig, commitTransaction, createLocalReq, initTransaction, getPayload, handleEndpoints, type Endpoint, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { ageGate, ageGateCheck, applyAgeGate, coarsenStoredAges, type AgeGateEvent } from '../src/index.js'
+import { AGES, ageGate, ageGateCheck, applyAgeGate, coarsenStoredAges, type AgeGateEvent } from '../src/index.js'
 
 type U = { id: string; email: string; role: string; minorUntil?: string | null; minorCap?: string | null }
 let payload: Payload
@@ -290,6 +290,44 @@ describe('the age gate on a users collection', () => {
   it('won’t start with a short secret or a missing users collection', () => {
     expect(() => ageGate({ secret: 'short', canSetMinor: () => false })({ collections: [{ slug: 'users', fields: [] }] } as never)).toThrow(/secret/)
     expect(() => ageGate({ secret: SECRET, canSetMinor: () => false })({ collections: [] } as never)).toThrow(/no "users"/)
+  })
+
+  describe('ages table keys', () => {
+    const rule = { consent: 13, majority: 18 }
+    const start = (ages: Record<string, typeof rule>) => ageGate({ secret: SECRET, canSetMinor: () => false, ages })({ collections: [{ slug: 'users', fields: [] }] } as never)
+    const check = (ages: Record<string, typeof rule>) => ageGateCheck({ secret: SECRET, ages })
+
+    it('refuses a lower-case country key and names the fix', () => {
+      expect(() => start({ us: rule })).toThrow('age-gate: the ages table key "us" must be upper-case with no spaces ("US"); other keys are never matched.')
+    })
+    it('refuses a mixed-case region key', () => {
+      expect(() => start({ 'AU-xx': rule })).toThrow(/"AU-xx" must be upper-case.*"AU-XX"/)
+    })
+    it('refuses a key with spaces around it', () => {
+      expect(() => start({ ' US-CA ': rule })).toThrow(/" US-CA " must be upper-case.*"US-CA"/)
+    })
+    it('refuses a key that is the wrong shape even after fixing the case', () => {
+      expect(() => start({ USA: rule })).toThrow(/"USA" must look like "CC" or "CC-REGION"/)
+    })
+    it('lists every bad key in one message', () => {
+      let message = ''
+      try {
+        start({ 'au-xx': rule, us: rule, 'CA-BC': rule, ' gb ': rule })
+      } catch (e) {
+        message = (e as Error).message
+      }
+      for (const key of ['"au-xx"', '"us"', '" gb "']) expect(message).toContain(key)
+      expect(message).not.toContain('"CA-BC"')
+    })
+    it('checks the table in ageGateCheck too', () => {
+      expect(() => check({ 'au-xx': rule })).toThrow(/"au-xx"/)
+    })
+    it('lets the default table and a good host table start', () => {
+      expect(() => start(AGES)).not.toThrow()
+      expect(() => start({ ...AGES, 'AU-NSW': { consent: 16, majority: 21 }, XX: rule })).not.toThrow()
+      expect(() => check({ ...AGES, 'AU-NSW': rule })).not.toThrow()
+      expect(() => ageGateCheck({ secret: SECRET })).not.toThrow()
+    })
   })
 })
 

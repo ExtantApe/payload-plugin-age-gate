@@ -4,7 +4,7 @@ import type { CollectionConfig, Config, Endpoint, Field, PayloadRequest, Plugin 
 import { APIError, commitTransaction, createLocalReq, initTransaction, killTransaction } from 'payload'
 
 import { isStaff } from './access.js'
-import { AGES, DEFAULT_RULE, maxMajority, ruleFor, stricter, type AgeRule } from './ages.js'
+import { AGES, DEFAULT_RULE, assertAgesKeys, maxMajority, ruleFor, stricter, type AgeRule } from './ages.js'
 import { hasRegions, isListed, ruleForPostal } from './postal.js'
 import { ageCheck, ageCheckWith, askAgainUntil, capFor, coarsen, isMinor, type AgeResult } from './check.js'
 
@@ -121,6 +121,7 @@ export type AgeGateCheckResult = { refuse?: string; code?: AgeGateRefusal; setCo
  */
 export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 'secret'>) {
   assertSecret(opts.secret)
+  assertAgesKeys(opts.ages)
   // Each country missing from the table is logged once per check, so a busy sign-up page doesn't fill the log.
   const warned = new Set<string>()
   return ({ answers, req }: { answers?: SignupAnswers; req: Pick<PayloadRequest, 'headers'> & { payload?: { logger?: { warn?: (message: string) => unknown } } } }): AgeGateCheckResult => {
@@ -256,6 +257,7 @@ export const ageGate =
   (config: Config): Config => {
     const users = opts.users ?? 'users'
     assertSecret(opts.secret)
+    assertAgesKeys(opts.ages)
     const found = (config.collections ?? []).some((c) => c.slug === users)
     if (!found) throw new Error(`age-gate: no "${users}" collection.`)
     return {

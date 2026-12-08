@@ -73,5 +73,25 @@ export function ruleFor(country: string, region?: string | null, ages: Record<st
  */
 export const stricter = (a: AgeRule, b: AgeRule): AgeRule => ({ consent: Math.max(a.consent, b.consent), majority: Math.max(a.majority, b.majority) })
 
+const KEY_SHAPE = /^[A-Z]{2}(-[A-Z0-9]+)?$/
+
+// Refuses a host ages table with a key that ruleFor would never match. Lookups upper-case the country and region, so a
+// key such as "au-xx" or " US " is dead, and its place would fall back to the country's rule, which can give lower
+// ages. Every bad key is listed in one message.
+export function assertAgesKeys(ages: Record<string, AgeRule> | undefined): void {
+  if (!ages) return
+  const bad: string[] = []
+  for (const key of Object.keys(ages)) {
+    if (KEY_SHAPE.test(key)) continue
+    const fixed = key.trim().toUpperCase()
+    bad.push(
+      KEY_SHAPE.test(fixed)
+        ? `age-gate: the ages table key ${JSON.stringify(key)} must be upper-case with no spaces (${JSON.stringify(fixed)}); other keys are never matched.`
+        : `age-gate: the ages table key ${JSON.stringify(key)} must look like "CC" or "CC-REGION", upper-case, with no spaces; other keys are never matched.`,
+    )
+  }
+  if (bad.length) throw new Error(bad.join('\n'))
+}
+
 /** The highest age of majority anywhere in the table: the cap on how long anyone stays a minor. */
 export const maxMajority = (ages: Record<string, AgeRule> = AGES) => Math.max(DEFAULT_RULE.majority, ...Object.values(ages).map((a) => a.majority))

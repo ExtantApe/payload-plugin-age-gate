@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **A badly written `ages` key stops start-up.** `ruleFor` upper-cases the country and region before it looks them up, so a host key such as `au-xx`, `Us` or ` US-CA ` was never matched, and that place silently fell back to its country's rule, which can give lower ages. `ageGate` and `ageGateCheck` now throw at start-up when any key isn't upper-case, trimmed and shaped like `CC` or `CC-REGION`. The message names every bad key and its fix. **Host action:** a host table with such a key must be corrected. The default table is unchanged.
+- Tested: 7 new tests in `test/plugin.test.ts` (103 in all), with a mutation check. Not tested: a real Payload boot with a bad table (the throw happens in the plugin function, before Payload builds its config).
+
 ## 0.4.0 (2026-12-07)
 
 Country and postal code are required on the tick path (owner's ruling), which changes 0.3.0 behavior.

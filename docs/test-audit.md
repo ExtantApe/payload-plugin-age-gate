@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-07: ages table keys must be upper-case
+
+Suite: 96 tests before, 103 after (`npx vitest run`). Kids' safety, so always covered.
+
+- **Promise:** a host `ages` key that `ruleFor` can never match (lower case, mixed case, spaces around it, or not shaped like `CC` or `CC-REGION`) stops start-up in `ageGate` and `ageGateCheck`, with every bad key named in one message. Before, such a region silently followed its country's rule, which can be lower.
+- **Tests added** (`test/plugin.test.ts`, 7): a lower-case country key, a mixed-case region key, a key with spaces, a key of the wrong shape (`USA`), several bad keys reported together with a good one left out of the message, the same refusal from `ageGateCheck`, and the default table and a good host table passing.
+- **Mutation check.** 1 mutation by hand, restored: the check switched off made 6 tests fail (the passing-table test still passes, as it should).
+- **Gaps skipped (and why):** a real Payload boot with a bad table, because the throw happens in the plugin function before Payload builds its config. The check is on key shape only; whether a region code is a real one is the host's table to get right.
+
 ## 2026-12-07: review fixes, a region against a postal code and regions a host adds
 
 Suite: 86 tests before, 96 after (`npx vitest run`). Kids' safety, so always covered.
