@@ -248,14 +248,19 @@ describe('a region the postal code lookup does not know', () => {
     expect(ruleForPostal('AU', '', ages)).toMatchObject({ valid: false, mapped: false, rule: { consent: 16, majority: 21 } })
   })
 
-  it('uses the region the host worked out when the code cannot be placed, and its own rule for a mapped code', () => {
+  it('never lets a region lower the ages of a code it cannot place, and takes a region given alone as the host\'s answer', () => {
     const run = (country: string, region: string, postalCode: string, age: number) => c({ answers: { country, region, postalCode, ...at(age) }, req })
-    expect(run('AU', 'XX', '2000', 15)?.code).toBe('too-young')
-    expect(run('AU', 'XX', '2000', 18)).toBeUndefined()
-    expect(run('AU', 'YY', '2000', 15)?.flag).toBe('minor')
-    expect(run('AU', 'YY', '2000', 20)?.flag).toBe('minor')
+    const alone = (country: string, region: string, age: number) => c({ answers: { country, region, ...at(age) }, req })
+    // AU-YY has consent 13 and AU-XX majority 18, but a code that can't be placed gives 16 and 21 whatever region comes with it.
+    expect(run('AU', 'YY', '2000', 15)?.code).toBe('too-young')
+    expect(run('AU', 'XX', '2000', 18)?.flag).toBe('minor')
+    expect(run('AU', 'XX', '2000', 21)).toBeUndefined()
     expect(run('US', 'CA', '90210', 15)?.code).toBe('too-young')
-    expect(run('US', 'CA', '90210', 18)).toBeUndefined()
+    expect(run('US', 'CA', '90210', 18)?.flag).toBe('minor')
+    // A region the host worked out and passed with no postal code keeps its exact ages.
+    expect(alone('AU', 'YY', 15)?.flag).toBe('minor')
+    expect(alone('AU', 'XX', 18)).toBeUndefined()
+    expect(alone('US', 'CA', 18)).toBeUndefined()
     // A code that is placed still counts against the region: the host's state with a Mississippi ZIP gives 16 and 21.
     expect(run('US', 'CA', '39201', 15)?.code).toBe('too-young')
     expect(run('US', 'CA', '39201', 20)?.flag).toBe('minor')

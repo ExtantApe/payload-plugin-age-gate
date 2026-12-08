@@ -154,9 +154,10 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
       if (!p.valid) return { refuse: 'Check your postal code.', code: 'invalid' }
       // If a region came with the postal code too, the higher consent age and the higher age of majority each apply,
       // so neither answer can lower either age: Quebec has the higher consent age (14) and British Columbia the higher
-      // majority (19). A code the lookup can't match to a region says nothing about the region, so a region the host
-      // worked out stands. With no region, that code gets the highest ages of the country's regions.
-      rule = rule && p.mapped ? stricter(rule, p.rule) : (rule ?? p.rule)
+      // majority (19). A code the lookup can't match to a region gets the highest ages of the country's regions, and a
+      // region given beside it can't lower them, or someone could pair a lenient region with any valid code. A host
+      // that places codes in its own regions passes the region alone, with no postal code.
+      rule = rule ? stricter(rule, p.rule) : p.rule
     } else if (!given && hasRegions(country, opts.ages)) {
       return { refuse: 'Enter your postal code.', code: 'invalid' }
     }
