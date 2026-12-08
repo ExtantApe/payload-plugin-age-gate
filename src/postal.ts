@@ -1,4 +1,4 @@
-import { AGES, assertAgesKeys, ruleFor, stricter, type AgeRule } from './ages.js'
+import { AGES, readAges, ruleFor, stricter, type AgeRule } from './ages.js'
 
 // Postal codes to regions, for the places where the age of majority differs inside a country (US states, Canadian
 // provinces). Only what the ages table needs: a US ZIP code is matched on its first three digits against Alabama,
@@ -25,7 +25,7 @@ export type PostalResult = { valid: true; region: string | null } | { valid: fal
  * lookup is never stored.
  */
 export function regionFromPostal(country: string, postal: unknown, ages: Record<string, AgeRule> = AGES): PostalResult {
-  assertAgesKeys(ages)
+  ages = readAges(ages)
   const c = country.trim().toUpperCase()
   const p = typeof postal === 'string' ? postal.trim().toUpperCase() : ''
   if (c === 'US') {
@@ -45,13 +45,13 @@ export function regionFromPostal(country: string, postal: unknown, ages: Record<
 
 /** Whether a country is in the ages table. A country that isn't gets the default 13 and 18. */
 export const isListed = (country: string, ages: Record<string, AgeRule> = AGES) => {
-  assertAgesKeys(ages)
+  ages = readAges(ages)
   return Object.hasOwn(ages, country.trim().toUpperCase())
 }
 
 /** Whether the table has region rules for this country, so a region or postal code is needed to pick one. */
 export const hasRegions = (country: string, ages: Record<string, AgeRule> = AGES) => {
-  assertAgesKeys(ages)
+  ages = readAges(ages)
   const c = country.trim().toUpperCase()
   return Object.keys(ages).some((k) => k.startsWith(`${c}-`))
 }
@@ -71,6 +71,7 @@ export const hasRegions = (country: string, ages: Record<string, AgeRule> = AGES
  * `listed` is false for a country the table doesn't know, which gets 13 and 18.
  */
 export function ruleForPostal(country: string, postal: unknown, ages: Record<string, AgeRule> = AGES): { rule: AgeRule; region: string | null; valid: boolean; mapped: boolean; listed: boolean } {
+  ages = readAges(ages)
   const listed = isListed(country, ages)
   const c = country.trim().toUpperCase()
   const p = regionFromPostal(country, postal, ages)

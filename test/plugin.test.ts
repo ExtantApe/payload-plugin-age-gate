@@ -346,7 +346,7 @@ describe('the age gate on a users collection', () => {
     }
 
     it('refuses an entry without whole-number ages, or with majority below consent', () => {
-      expect(() => start({ US: { consent: 13 } } as never)).toThrow(/entry "US" must give consent and majority/)
+      expect(() => start({ US: { consent: 13 } } as never)).toThrow('age-gate: the ages table entry "US" must be a plain object with consent as a whole number from 13 to 130 and majority from consent to 130, with no getters.')
       expect(() => start({ US: { consent: '13', majority: 18 } } as never)).toThrow(/entry "US"/)
       expect(() => start({ US: { consent: 13.5, majority: 18 } })).toThrow(/entry "US"/)
       expect(() => start({ US: { consent: 18, majority: 16 } })).toThrow(/entry "US"/)
@@ -396,6 +396,73 @@ describe('the age gate on a users collection', () => {
       expect(() => {
         ;(AGES as Record<string, unknown>).US = { consent: 0, majority: 0 }
       }).toThrow()
+    })
+
+    // The owner's rule (2026-11-10): 13 and up. A table entry under 13 would let a lower majority mark a 14-year-old
+    // an adult with no minor flag.
+    it('refuses an entry with consent under 13, majority 0 included', () => {
+      expect(() => start({ US: { consent: 0, majority: 0 } })).toThrow(/entry "US"/)
+      expect(() => start({ US: { consent: 5, majority: 10 } })).toThrow(/entry "US"/)
+      expect(() => start({ US: { consent: 12, majority: 18 } })).toThrow(/entry "US"/)
+      expect(() => ageCheck({ country: 'US', birthYear: 2012, birthMonth: 1, ages: { US: { consent: 0, majority: 0 } } })).toThrow(/entry "US"/)
+      expect(() => start({ US: { consent: 13, majority: 13 } })).not.toThrow()
+    })
+
+    it('refuses a hidden key, a symbol key and getters, on the table or an entry', () => {
+      const hidden = { US: rule }
+      Object.defineProperty(hidden, 'US-MS', { value: { consent: 13, majority: 21 }, enumerable: false })
+      expect(() => start(hidden)).toThrow(/entry "US-MS" must be a plain, visible value/)
+      expect(() => ruleFor('US', 'MS', hidden)).toThrow(/"US-MS"/)
+      expect(() => start({ US: rule, [Symbol('x')]: rule } as never)).toThrow(/symbol key/)
+      const getter = { US: rule }
+      Object.defineProperty(getter, 'US-MS', { get: () => ({ consent: 13, majority: 21 }), enumerable: true })
+      expect(() => start(getter)).toThrow(/entry "US-MS" must be a plain, visible value/)
+      const ruleGetter = { consent: 13, get majority() { return 21 } }
+      expect(() => start({ US: rule, 'US-MS': ruleGetter })).toThrow(/entry "US-MS" must be a plain object/)
+      expect(() => tickAge('US', '39201', { US: rule, 'US-MS': Object.freeze(ruleGetter) } as never)).toThrow(/entry "US-MS"/)
+    })
+
+    it('reads a table once, so a table that changes between reads gets what was checked', () => {
+      // A Proxy that answers majority 21 the first time and 0 after: the lookup must use the 21 it checked.
+      let reads = 0
+      const msRule = new Proxy({ consent: 13, majority: 21 }, {
+        getOwnPropertyDescriptor: (t, k) => {
+          const d = Reflect.getOwnPropertyDescriptor(t, k)
+          if (k === 'majority' && d && reads++ > 0) return { ...d, value: 0 }
+          return d
+        },
+        get: () => 0,
+      })
+      expect(Object.getPrototypeOf(msRule)).toBe(Object.prototype)
+      expect(tickAge('US', '39201', { US: rule, 'US-MS': msRule })).toBe(21)
+      // The next lookup reads it afresh, sees majority 0 and refuses it.
+      expect(() => ruleFor('US', 'MS', { US: rule, 'US-MS': msRule })).toThrow(/entry "US-MS"/)
+    })
+
+    it('keeps a note and nothing else from an entry', () => {
+      const copy = ruleFor('US', null, { US: { consent: 13, majority: 18, note: 'federal' } as never })
+      expect(copy).toEqual({ consent: 13, majority: 18, note: 'federal' })
+      expect(Object.isFrozen(copy)).toBe(true)
+      expect(() => start({ US: { consent: 13, majority: 18, note: 7 } as never })).toThrow(/entry "US"/)
+    })
+  })
+
+  describe('minimumAge', () => {
+    const start = (minimumAge: unknown) => ageGate({ secret: SECRET, canSetMinor: () => false, minimumAge: minimumAge as number })({ collections: [{ slug: 'users', fields: [] }] } as never)
+    const check = (minimumAge: unknown) => ageGateCheck({ secret: SECRET, minimumAge: minimumAge as number })
+    const born = { country: 'US', birthYear: 2000, birthMonth: 1 }
+    for (const bad of [Number.NaN, 10, 12, 13.5, 131, Infinity, '13', null]) {
+      it(`refuses ${String(bad)} at start-up, in ageGateCheck and in ageCheck`, () => {
+        expect(() => start(bad)).toThrow(/minimumAge must be a whole number from 13 to 130/)
+        expect(() => check(bad)).toThrow(/minimumAge must be a whole number from 13 to 130/)
+        expect(() => ageCheck({ ...born, minimumAge: bad as number })).toThrow(/minimumAge must be a whole number/)
+      })
+    }
+    it('accepts 13, 16 and leaving it out', () => {
+      expect(() => start(13)).not.toThrow()
+      expect(() => start(16)).not.toThrow()
+      expect(() => start(undefined)).not.toThrow()
+      expect(ageCheck({ ...born, minimumAge: 16 }).result).toBe('adult')
     })
   })
 })

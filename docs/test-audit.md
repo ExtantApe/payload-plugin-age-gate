@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-08: the table is read once, nothing under 13, minimumAge checked
+
+Suite: 114 tests before, 127 after (`npx vitest run`). Kids' safety, so always covered.
+
+- **Promises:** every lookup works from one checked, frozen read of the table, so what passed the check is what is used. Symbol keys, hidden keys and getters (on the table or an entry) are refused. No entry may give a consent age under 13 (owner's rule, 2026-11-10), and majority is never below consent. `minimumAge` must be a whole number from 13 to 130, checked in `ageGate`, `ageGateCheck` and `ageCheck`.
+- **Tests added** (`test/plugin.test.ts`, 13 cases): consent 0, 5 and 12 refused (majority 0 included) at start-up and in `ageCheck`, with 13 and 13 accepted; a hidden key, a symbol key, a getter on the table and a getter on a frozen entry refused, through start-up, `ruleFor` and `tickAge`; a Proxy entry that changes after its first read, where `tickAge` uses the value it checked and the next lookup refuses the changed value; a note kept and a non-string note refused; `minimumAge` NaN, 10, 12, 13.5, 131, Infinity, a string and null refused in all three places, and 13, 16 and none accepted.
+- **Mutation checks.** 5 mutations by hand, each restored: consent floor back to 0 (1 test fails), `Object.keys` in place of `Reflect.ownKeys` (1), descriptors read through getters (2), `ruleForPostal` without its single read (1), and `minimumAge` accepting any number (6).
+- **Gaps skipped (and why):** a real Payload boot with a bad `minimumAge`, for the same reason as a bad table. A Proxy can still answer anything to its own traps, but every value used comes from the one read, so the copy is checked whatever it answers.
+
 ## 2026-12-08: the whole ages table is checked, everywhere it is read
 
 Suite: 103 tests before, 114 after (`npx vitest run`). Kids' safety, so always covered.
