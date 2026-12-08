@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import type { CollectionConfig, Config, Endpoint, Field, PayloadRequest, Plugin } from 'payload'
-import { APIError, commitTransaction, createLocalReq, initTransaction, killTransaction } from 'payload'
+import { APIError, commitTransaction, createLocalReq, initTransaction, isolateObjectProperty, killTransaction } from 'payload'
 
 import { isStaff } from './access.js'
 import { AGES, DEFAULT_RULE, assertAgesKeys, assertMinimumAge, freezeAges, maxMajority, ruleFor, stricter, type AgeRule } from './ages.js'
@@ -239,7 +239,7 @@ function adultEndpoint(opts: AgeGateOptions, users: string): Endpoint {
       const next = adultNow || until >= cap ? null : askAgainUntil(until, cap)
       // The change and its audit entry commit together. If the audit fails, nothing changes and the account stays a minor.
       await inTransaction(req, async () => {
-        await req.payload.update({ collection: users as never, id: req.user!.id, data: { minorUntil: next, minorCap: next ? cap : null } as never, overrideAccess: true, req, context: { ageGate: true } })
+        await req.payload.update({ collection: users as never, id: req.user!.id, data: { minorUntil: next, minorCap: next ? cap : null } as never, overrideAccess: true, req: ownContext(req), context: { ageGate: true } })
         await opts.onEvent?.({ type: next ? 'asked-again' : 'minor-cleared', user: String(req.user!.id), from: until, to: next, by: adultNow || next ? 'self' : 'system', req })
       })
       if (adultNow) return Response.json({ adult: true })
@@ -313,7 +313,7 @@ export async function applyAgeGate(payload: import('payload').Payload, args: { u
   // keeps it, and its owner commits; otherwise the plugin opens one, with or without a `req` (age-gate#2 review).
   const started = await initTransaction(req)
   try {
-    await payload.update({ collection: users as never, id: args.userId, data: data as never, overrideAccess: true, req, context: { ageGate: true } })
+    await payload.update({ collection: users as never, id: args.userId, data: data as never, overrideAccess: true, req: ownContext(req), context: { ageGate: true } })
     if (onEvent) await onEvent({ type: 'minor-set', user: String(args.userId), from: null, to: minorUntil, by: 'signup', req })
     if (started) await commitTransaction(req)
   } catch (e) {
@@ -359,7 +359,7 @@ export async function coarsenStoredAges(payload: import('payload').Payload, args
       // An account with a value that can't be read is left whole, for staff: the field's own check would refuse it.
       if (!readable) result.unreadable.push(String(doc.id))
       if (!readable || !Object.keys(data).length) continue
-      await payload.update({ collection: users as never, id: doc.id, data: data as never, overrideAccess: true, req, context: { ageGate: true } })
+      await payload.update({ collection: users as never, id: doc.id, data: data as never, overrideAccess: true, req: ownContext(req), context: { ageGate: true } })
       result.changed++
     }
     if (started) await commitTransaction(req)
@@ -369,6 +369,13 @@ export async function coarsenStoredAges(payload: import('payload').Payload, args
   }
   return result
 }
+
+/**
+ * The same request (and its transaction) with a `context` of its own. Payload keeps an update's `context` on
+ * `req.context`, so the plugin's `ageGate` marker would otherwise stay on the caller's request, and a later staff change
+ * on that request would be taken for the plugin's own and send no event.
+ */
+const ownContext = (req: PayloadRequest): PayloadRequest => isolateObjectProperty(req, ['context'])
 
 /** Runs `work` in the request's transaction, opening (and committing or rolling back) one if it has none. */
 async function inTransaction(req: PayloadRequest, work: () => Promise<void>) {

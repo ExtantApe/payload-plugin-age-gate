@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-08: the plugin's own changes keep their marker off the caller's request
+
+Suite: 127 tests before, 130 after (`npx vitest run`). Kids' safety, so always covered.
+
+- **Promise:** every staff change to `minorUntil` sends an event, including one made with a request the plugin has already used. The plugin's own updates (`applyAgeGate`, "Are you an adult now?", `coarsenStoredAges`) mark themselves with `context: { ageGate: true }`, and that marker must not stay on the caller's `req.context`.
+- **Tests added** (`test/plugin.test.ts`, 3 cases): for each of the three, the plugin runs with a request, the request's context has no marker afterwards, and a staff clear with that same request sends one `minor-cleared` event.
+- **Mutation check.** Passing the caller's request straight through again makes all 3 fail; restored.
+- **Gaps skipped (and why):** none for this change.
+
 ## 2026-12-08: the table is read once, nothing under 13, minimumAge checked
 
 Suite: 114 tests before, 127 after (`npx vitest run`). Kids' safety, so always covered.

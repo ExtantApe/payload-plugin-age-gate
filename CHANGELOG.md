@@ -10,6 +10,9 @@
 - **No entry under 13.** Following the owner's 13-and-up rule, `consent` must be a whole number from 13 to 130 and `majority` from `consent` to 130. Before, `{ consent: 0, majority: 0 }` passed: consent was still raised to 13 at sign-up, but majority 0 made a 14-year-old an adult with no minor flag. **Behavior change:** a host table with an entry under 13 now stops start-up.
 - **`minimumAge` is checked at start-up.** `ageGate`, `ageGateCheck`, `ageCheck` and `assertAllowedAge` refuse a `minimumAge` that isn't a whole number from 13 to 130. Before, `NaN` passed start-up and made every sign-up throw. **Behavior change:** a `minimumAge` under 13 now stops start-up, where before it was quietly raised to the table's own consent age.
 - Tested: 13 more tests (127 in all), with 5 mutation checks.
+- **A staff change after the plugin's own, on the same request, is logged again.** `applyAgeGate`, the "Are you an adult now?" endpoint and `coarsenStoredAges` passed `context: { ageGate: true }` with the caller's request, and Payload keeps that on `req.context`. A later staff clear of `minorUntil` with the same request was then taken for the plugin's own change and sent no `minor-cleared` event. The plugin's updates now use the same request and transaction with a `context` of their own.
+- The README says which keys the table check covers (a key a Proxy leaves out of its key list is never read), and that `minimumAge` is read on every call.
+- Tested: 3 more tests (130 in all), each failing without the fix.
 
 ## 0.4.0 (2026-12-07)
 
