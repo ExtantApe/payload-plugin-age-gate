@@ -75,7 +75,7 @@ describe('the age gate on a users collection', () => {
   it('the sign-up check: refuses and sets the stay-blocked cookie when too young, marks a minor, passes an adult', async () => {
     const check = ageGateCheck({ secret: SECRET })
     const young = await reqAs(null)
-    const tooYoung = check({ answers: { country: 'US', birthYear: new Date().getUTCFullYear() - 10, birthMonth: 1 }, req: young })
+    const tooYoung = check({ answers: { country: 'US', postalCode: '77001', birthYear: new Date().getUTCFullYear() - 10, birthMonth: 1 }, req: young })
     expect(tooYoung?.refuse).toMatch(/You can sign up from/)
     // The cookie comes back for the caller to set (Sign-up's endpoint sets it); the request is left alone.
     const cookies = tooYoung?.setCookies ?? []
@@ -85,11 +85,11 @@ describe('the age gate on a users collection', () => {
     expect(young.responseHeaders?.get('Set-Cookie') ?? null).toBeNull()
     // Coming back with an older year doesn't get round it.
     const again = await reqAs(null, new Headers({ cookie: cookie.split(';')[0]! }))
-    expect(check({ answers: { country: 'US', birthYear: 1980, birthMonth: 1 }, req: again })?.refuse).toMatch(/You can sign up from/)
-    const teen = check({ answers: { country: 'US', birthYear: new Date().getUTCFullYear() - 15, birthMonth: 1 }, req: await reqAs(null) })
+    expect(check({ answers: { country: 'US', postalCode: '77001', birthYear: 1980, birthMonth: 1 }, req: again })?.refuse).toMatch(/You can sign up from/)
+    const teen = check({ answers: { country: 'US', postalCode: '77001', birthYear: new Date().getUTCFullYear() - 15, birthMonth: 1 }, req: await reqAs(null) })
     expect(teen?.flag).toBe('minor')
     expect(Object.keys(teen?.userData ?? {}).sort()).toEqual(['minorCap', 'minorUntil'])
-    expect(check({ answers: { country: 'US', birthYear: 1980, birthMonth: 1 }, req: await reqAs(null) })).toBeUndefined()
+    expect(check({ answers: { country: 'US', postalCode: '77001', birthYear: 1980, birthMonth: 1 }, req: await reqAs(null) })).toBeUndefined()
     expect(check({ answers: {}, req: await reqAs(null) })?.refuse).toBeTruthy() // fails closed on missing answers
   })
 

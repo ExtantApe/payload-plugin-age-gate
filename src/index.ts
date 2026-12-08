@@ -4,10 +4,12 @@ import type { CollectionConfig, Config, Endpoint, Field, PayloadRequest, Plugin 
 import { APIError, commitTransaction, createLocalReq, initTransaction, killTransaction } from 'payload'
 
 import { isStaff } from './access.js'
-import { AGES, DEFAULT_RULE, maxMajority, ruleFor, type AgeRule } from './ages.js'
-import { ageCheck, askAgainUntil, capFor, coarsen, isMinor, type AgeResult } from './check.js'
+import { AGES, DEFAULT_RULE, maxMajority, ruleFor, stricter, type AgeRule } from './ages.js'
+import { hasRegions, isListed, ruleForPostal } from './postal.js'
+import { ageCheck, ageCheckWith, askAgainUntil, capFor, coarsen, isMinor, type AgeResult } from './check.js'
 
 export { AGES, DEFAULT_RULE, maxMajority, ruleFor, type AgeRule } from './ages.js'
+export { hasRegions, isListed, regionFromPostal, ruleForPostal, tickAge, type PostalResult } from './postal.js'
 export { ageCheck, askAgainUntil, capFor, coarsen, isMinor, type AgeInput, type AgeResult } from './check.js'
 
 export type AgeGateEvent = {
@@ -90,7 +92,7 @@ function readBlock(secret: string, cookieHeader: string | null | undefined, now:
   return best
 }
 
-export type SignupAnswers = { country?: unknown; region?: unknown; birthYear?: unknown; birthMonth?: unknown; ofAge?: unknown }
+export type SignupAnswers = { country?: unknown; region?: unknown; postalCode?: unknown; birthYear?: unknown; birthMonth?: unknown; ofAge?: unknown }
 
 /**
  * Why `ageGateCheck` refused, for host code that wants to route the person (to a guardian sign-up, say) without reading
@@ -98,6 +100,13 @@ export type SignupAnswers = { country?: unknown; region?: unknown; birthYear?: u
  * set. `blocked` is a valid block cookie from an earlier refusal. `invalid` is an answer that couldn't be read.
  */
 export type AgeGateRefusal = 'too-young' | 'blocked' | 'invalid'
+
+/**
+ * The January a refusal with no birth year blocks until, for a host that turns someone away on the tick-only path.
+ * There is no birth year to work from, so it is January of next year: the earliest a person who is refused now could
+ * have a birthday year that qualifies. It is never a birth month. Pass it to `blockCookie`.
+ */
+export const tickBlockUntil = (now = new Date()): string => `${now.getUTCFullYear() + 1}-01`
 
 /** What `ageGateCheck` answers: nothing for an adult. */
 export type AgeGateCheckResult = { refuse?: string; code?: AgeGateRefusal; setCookies?: string[]; flag?: 'minor'; userData?: { minorUntil: string; minorCap: string } } | undefined
@@ -112,11 +121,46 @@ export type AgeGateCheckResult = { refuse?: string; code?: AgeGateRefusal; setCo
  */
 export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 'secret'>) {
   assertSecret(opts.secret)
-  return ({ answers, req }: { answers?: SignupAnswers; req: Pick<PayloadRequest, 'headers'> }): AgeGateCheckResult => {
+  // Each country missing from the table is logged once per check, so a busy sign-up page doesn't fill the log.
+  const warned = new Set<string>()
+  return ({ answers, req }: { answers?: SignupAnswers; req: Pick<PayloadRequest, 'headers'> & { payload?: { logger?: { warn?: (message: string) => unknown } } } }): AgeGateCheckResult => {
     const blocked = readBlock(opts.secret, req.headers.get('cookie'), new Date())
     // An old cookie that holds a month is swapped for a year-only one, so the month doesn't stay on a shared device.
     if (blocked) return { refuse: tooYoungMessage(blocked.until), code: 'blocked', ...(blocked.month ? { setCookies: [blockCookie(opts.secret, blocked.until)] } : {}) }
     const a = answers ?? {}
+    // Country is required on every path, and so is a postal code (or a region the host worked out) where the table has
+    // region rules, so a US visitor gets their own state's age and not the highest. Nothing is guessed: a missing or
+    // unreadable answer is refused with code `invalid` and no cookie.
+    const country = String(a.country ?? '').trim()
+    if (!/^[A-Za-z]{2}$/.test(country)) return { refuse: 'Choose your country.', code: 'invalid' }
+    // A country the table doesn't know gets the defaults (13 and 18). Say so in the log, with the country code only.
+    const code = country.toUpperCase()
+    if (!isListed(code, opts.ages) && !warned.has(code)) {
+      warned.add(code)
+      try {
+        req.payload?.logger?.warn?.(`age-gate: country ${code} is not in the ages table, so the defaults (13 and 18) apply.`)
+      } catch {
+        // A logger that throws must not change the answer.
+      }
+    }
+    const given = a.region ? String(a.region) : null
+    const rules = opts.ages ?? AGES
+    // The rule that applies, once a region or a postal code has settled it. With neither, the country's rule is looked
+    // up by the check below.
+    let rule: AgeRule | undefined = given ? ruleFor(country, given, rules) : undefined
+    const hasPostal = a.postalCode !== undefined && a.postalCode !== null && String(a.postalCode).trim() !== ''
+    if (hasPostal) {
+      const p = ruleForPostal(country, a.postalCode, rules)
+      if (!p.valid) return { refuse: 'Check your postal code.', code: 'invalid' }
+      // If a region came with the postal code too, the higher consent age and the higher age of majority each apply,
+      // so neither answer can lower either age: Quebec has the higher consent age (14) and British Columbia the higher
+      // majority (19). A code the lookup can't match to a region gets the highest ages of the country's regions, and a
+      // region given beside it can't lower them, or someone could pair a lenient region with any valid code. A host
+      // that places codes in its own regions passes the region alone, with no postal code.
+      rule = rule ? stricter(rule, p.rule) : p.rule
+    } else if (!given && hasRegions(country, opts.ages)) {
+      return { refuse: 'Enter your postal code.', code: 'invalid' }
+    }
     // The tick-only path: the person ticked "I'm 18 or older" (their local age of majority) and gave no birth month or
     // year. Only the boolean `true` counts, so the string "false", 1 or a missing field never passes. The block cookie
     // was read above, so someone who was refused can't tick their way in. Nothing is stored for an adult.
@@ -124,14 +168,7 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
     // fields in the request can't hand a child a pass.
     const hasBirth = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== ''
     if (Object.hasOwn(a, 'ofAge') && a.ofAge === true && !hasBirth(a.birthYear) && !hasBirth(a.birthMonth)) return undefined
-    const result: AgeResult = ageCheck({
-      country: String(a.country ?? ''),
-      region: a.region ? String(a.region) : null,
-      birthYear: Number(a.birthYear),
-      birthMonth: Number(a.birthMonth),
-      ages: opts.ages,
-      minimumAge: opts.minimumAge,
-    })
+    const result: AgeResult = ageCheckWith({ country, region: given, birthYear: Number(a.birthYear), birthMonth: Number(a.birthMonth), ages: opts.ages, minimumAge: opts.minimumAge }, rule)
     if (result.result === 'invalid') return { refuse: result.reason, code: 'invalid' }
     if (result.result === 'too-young') return { refuse: tooYoungMessage(result.allowedFrom), code: 'too-young', setCookies: [blockCookie(opts.secret, result.allowedFrom)] }
     if (result.result === 'minor') {
