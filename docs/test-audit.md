@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-08: the whole ages table is checked, everywhere it is read
+
+Suite: 103 tests before, 114 after (`npx vitest run`). Kids' safety, so always covered.
+
+- **Promises:** a host table that isn't a non-empty plain object, or has an entry without whole-number consent and majority (majority no lower than consent), stops start-up in `ageGate` and `ageGateCheck`. Every exported lookup (`ruleFor`, `ruleForPostal`, `tickAge`, `regionFromPostal`, `isListed`, `hasRegions`, `maxMajority`, `ageCheck`, `assertAllowedAge`) refuses the same tables, bad keys included. `ageGateCheck` works from its own frozen copy, and `AGES` is frozen.
+- **Tests added** (`test/plugin.test.ts`, 11 cases): null, a number, a boolean, an array, a function and an empty object refused at start-up and in `ageGateCheck`; entries with a missing, non-numeric or fractional age, or majority below consent; a Mississippi 19-year-old through every exported lookup with a lower-case region key, and the same table written correctly keeping them a minor; null, an array and an empty table refused by the lookups; changes to the host's object after start-up ignored; the built-in table frozen.
+- **Mutation checks.** 2 mutations by hand, each restored: the check taken out of `ruleFor` (2 tests fail), and `ageGateCheck` using the host's object without a copy (1 test fails).
+- **Gaps skipped (and why):** a real Payload boot with a bad table, as before. The client form calls `tickAge`, so a bad table there throws while rendering; that is covered by the `tickAge` test and isn't rendered separately.
+
 ## 2026-12-07: ages table keys must be upper-case
 
 Suite: 96 tests before, 103 after (`npx vitest run`). Kids' safety, so always covered.

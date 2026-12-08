@@ -4,7 +4,7 @@ import type { CollectionConfig, Config, Endpoint, Field, PayloadRequest, Plugin 
 import { APIError, commitTransaction, createLocalReq, initTransaction, killTransaction } from 'payload'
 
 import { isStaff } from './access.js'
-import { AGES, DEFAULT_RULE, assertAgesKeys, maxMajority, ruleFor, stricter, type AgeRule } from './ages.js'
+import { AGES, DEFAULT_RULE, assertAgesKeys, freezeAges, maxMajority, ruleFor, stricter, type AgeRule } from './ages.js'
 import { hasRegions, isListed, ruleForPostal } from './postal.js'
 import { ageCheck, ageCheckWith, askAgainUntil, capFor, coarsen, isMinor, type AgeResult } from './check.js'
 
@@ -121,7 +121,8 @@ export type AgeGateCheckResult = { refuse?: string; code?: AgeGateRefusal; setCo
  */
 export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 'secret'>) {
   assertSecret(opts.secret)
-  assertAgesKeys(opts.ages)
+  // A checked, frozen copy: later changes to the host's own object can't change the ages used here.
+  const rules = freezeAges(opts.ages)
   // Each country missing from the table is logged once per check, so a busy sign-up page doesn't fill the log.
   const warned = new Set<string>()
   return ({ answers, req }: { answers?: SignupAnswers; req: Pick<PayloadRequest, 'headers'> & { payload?: { logger?: { warn?: (message: string) => unknown } } } }): AgeGateCheckResult => {
@@ -136,7 +137,7 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
     if (!/^[A-Za-z]{2}$/.test(country)) return { refuse: 'Choose your country.', code: 'invalid' }
     // A country the table doesn't know gets the defaults (13 and 18). Say so in the log, with the country code only.
     const code = country.toUpperCase()
-    if (!isListed(code, opts.ages) && !warned.has(code)) {
+    if (!isListed(code, rules) && !warned.has(code)) {
       warned.add(code)
       try {
         req.payload?.logger?.warn?.(`age-gate: country ${code} is not in the ages table, so the defaults (13 and 18) apply.`)
@@ -145,7 +146,6 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
       }
     }
     const given = a.region ? String(a.region) : null
-    const rules = opts.ages ?? AGES
     // The rule that applies, once a region or a postal code has settled it. With neither, the country's rule is looked
     // up by the check below.
     let rule: AgeRule | undefined = given ? ruleFor(country, given, rules) : undefined
@@ -159,7 +159,7 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
       // region given beside it can't lower them, or someone could pair a lenient region with any valid code. A host
       // that places codes in its own regions passes the region alone, with no postal code.
       rule = rule ? stricter(rule, p.rule) : p.rule
-    } else if (!given && hasRegions(country, opts.ages)) {
+    } else if (!given && hasRegions(country, rules)) {
       return { refuse: 'Enter your postal code.', code: 'invalid' }
     }
     // The tick-only path: the person ticked "I'm 18 or older" (their local age of majority) and gave no birth month or
@@ -169,11 +169,11 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
     // fields in the request can't hand a child a pass.
     const hasBirth = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== ''
     if (Object.hasOwn(a, 'ofAge') && a.ofAge === true && !hasBirth(a.birthYear) && !hasBirth(a.birthMonth)) return undefined
-    const result: AgeResult = ageCheckWith({ country, region: given, birthYear: Number(a.birthYear), birthMonth: Number(a.birthMonth), ages: opts.ages, minimumAge: opts.minimumAge }, rule)
+    const result: AgeResult = ageCheckWith({ country, region: given, birthYear: Number(a.birthYear), birthMonth: Number(a.birthMonth), ages: rules, minimumAge: opts.minimumAge }, rule)
     if (result.result === 'invalid') return { refuse: result.reason, code: 'invalid' }
     if (result.result === 'too-young') return { refuse: tooYoungMessage(result.allowedFrom), code: 'too-young', setCookies: [blockCookie(opts.secret, result.allowedFrom)] }
     if (result.result === 'minor') {
-      const cap = capFor(Number(a.birthYear), Number(a.birthMonth), maxMajority(opts.ages ?? AGES))
+      const cap = capFor(Number(a.birthYear), Number(a.birthMonth), maxMajority(rules))
       return { flag: 'minor', userData: { minorUntil: result.minorUntil, minorCap: cap } }
     }
     return undefined

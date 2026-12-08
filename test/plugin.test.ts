@@ -3,7 +3,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { buildConfig, commitTransaction, createLocalReq, initTransaction, getPayload, handleEndpoints, type Endpoint, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { AGES, ageGate, ageGateCheck, applyAgeGate, coarsenStoredAges, type AgeGateEvent } from '../src/index.js'
+import { AGES, ageCheck, ageGate, ageGateCheck, applyAgeGate, assertAllowedAge, coarsenStoredAges, hasRegions, isListed, maxMajority, regionFromPostal, ruleFor, ruleForPostal, tickAge, type AgeGateEvent } from '../src/index.js'
 
 type U = { id: string; email: string; role: string; minorUntil?: string | null; minorCap?: string | null }
 let payload: Payload
@@ -327,6 +327,75 @@ describe('the age gate on a users collection', () => {
       expect(() => start({ ...AGES, 'AU-NSW': { consent: 16, majority: 21 }, XX: rule })).not.toThrow()
       expect(() => check({ ...AGES, 'AU-NSW': rule })).not.toThrow()
       expect(() => ageGateCheck({ secret: SECRET })).not.toThrow()
+    })
+
+    // Anything that isn't a table of places would send everyone to the 13 and 18 default, or break every sign-up.
+    const notTables: [string, unknown, RegExp][] = [
+      ['null', null, /not null/],
+      ['a number', 5, /not a number/],
+      ['a boolean', true, /not a boolean/],
+      ['an array', [], /not an array/],
+      ['a function', () => AGES, /not a function/],
+      ['an empty object', {}, /is empty/],
+    ]
+    for (const [name, value, message] of notTables) {
+      it(`refuses ${name} as the table, at start-up and in ageGateCheck`, () => {
+        expect(() => start(value as never)).toThrow(message)
+        expect(() => check(value as never)).toThrow(message)
+      })
+    }
+
+    it('refuses an entry without whole-number ages, or with majority below consent', () => {
+      expect(() => start({ US: { consent: 13 } } as never)).toThrow(/entry "US" must give consent and majority/)
+      expect(() => start({ US: { consent: '13', majority: 18 } } as never)).toThrow(/entry "US"/)
+      expect(() => start({ US: { consent: 13.5, majority: 18 } })).toThrow(/entry "US"/)
+      expect(() => start({ US: { consent: 18, majority: 16 } })).toThrow(/entry "US"/)
+      expect(() => start({ US: null } as never)).toThrow(/entry "US"/)
+    })
+
+    it('checks the table in every exported lookup, so a bad key never quietly lowers an age', () => {
+      // A Mississippi 19-year-old must not read as an adult through a key the lookups never match.
+      const bad = { US: { consent: 13, majority: 18 }, 'us-ms': { consent: 13, majority: 21 } }
+      const now = new Date('2026-12-08T00:00:00Z')
+      const born = { birthYear: 2007, birthMonth: 1 }
+      expect(() => ruleFor('US', 'MS', bad)).toThrow(/"us-ms"/)
+      expect(() => ruleForPostal('US', '39201', bad)).toThrow(/"us-ms"/)
+      expect(() => tickAge('US', '39201', bad)).toThrow(/"us-ms"/)
+      expect(() => regionFromPostal('US', '39201', bad)).toThrow(/"us-ms"/)
+      expect(() => isListed('US', bad)).toThrow(/"us-ms"/)
+      expect(() => hasRegions('US', bad)).toThrow(/"us-ms"/)
+      expect(() => maxMajority(bad)).toThrow(/"us-ms"/)
+      expect(() => ageCheck({ country: 'US', region: 'MS', ...born, now, ages: bad })).toThrow(/"us-ms"/)
+      expect(() => assertAllowedAge({ country: 'US', region: 'MS', ...born, now, ages: bad })).toThrow(/"us-ms"/)
+      // The same table, written correctly, keeps them a minor.
+      const good = { US: bad.US, 'US-MS': bad['us-ms'] }
+      expect(ageCheck({ country: 'US', region: 'MS', ...born, now, ages: good }).result).toBe('minor')
+      expect(tickAge('US', '39201', good)).toBe(21)
+    })
+
+    it('refuses null and other non-tables in the lookups too', () => {
+      expect(() => ruleFor('US', null, null as never)).toThrow(/not null/)
+      expect(() => tickAge('US', '39201', [] as never)).toThrow(/not an array/)
+      expect(() => ageCheck({ country: 'US', birthYear: 2007, birthMonth: 1, ages: null as never })).toThrow(/not null/)
+      expect(() => ageCheck({ country: 'US', birthYear: 2007, birthMonth: 1, ages: {} })).toThrow(/is empty/)
+    })
+
+    it('keeps its own frozen copy, so later changes to the host’s object change nothing', () => {
+      const host: Record<string, { consent: number; majority: number }> = { ...AGES, 'US-MS': { consent: 13, majority: 21 } }
+      const c = check(host)
+      host['US-MS'] = { consent: 13, majority: 18 }
+      host['US-MS']!.majority = 18
+      delete host.US
+      const answers = { country: 'US', postalCode: '39201', birthYear: new Date().getUTCFullYear() - 20, birthMonth: 1 }
+      expect(c({ answers, req: { headers: new Headers() } })?.flag).toBe('minor')
+    })
+
+    it('freezes the built-in table', () => {
+      expect(Object.isFrozen(AGES)).toBe(true)
+      expect(Object.isFrozen(AGES.US)).toBe(true)
+      expect(() => {
+        ;(AGES as Record<string, unknown>).US = { consent: 0, majority: 0 }
+      }).toThrow()
     })
   })
 })

@@ -1,4 +1,4 @@
-import { AGES, ruleFor, type AgeRule } from './ages.js'
+import { AGES, assertAgesKeys, ruleFor, type AgeRule } from './ages.js'
 
 /** A month as "YYYY-MM". */
 export type YearMonth = `${number}-${string}`
@@ -37,6 +37,7 @@ const ym = (year: number, month: number): string => {
  * month.
  */
 export function ageCheck(input: AgeInput): AgeResult {
+  assertAgesKeys(input.ages)
   return ageCheckWith(input)
 }
 
