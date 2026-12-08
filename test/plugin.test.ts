@@ -511,6 +511,21 @@ describe('the age gate on a users collection', () => {
         expect(c({ answers, req: { headers: new Headers() } })?.refuse).toMatch(/You can sign up from/)
       }
     })
+    it('reads it once in each place, so a getter that changes with every read is checked and used as one value', () => {
+      // First read 16 (valid), every later read 5 (invalid, and too young to refuse a 15-year-old). Read twice, the
+      // check would pass the 16 and the rule would use the 5, or the other way round.
+      const shifty = <T extends object>(base: T) => {
+        let reads = 0
+        return Object.defineProperty({ ...base }, 'minimumAge', { enumerable: true, get: () => (reads++ === 0 ? 16 : 5) }) as T & { minimumAge: number }
+      }
+      const year = new Date().getUTCFullYear()
+      const answers = { country: 'US', postalCode: '77001', birthYear: year - 15, birthMonth: 1 }
+      const c = ageGateCheck(shifty({ secret: SECRET }))
+      expect(c({ answers, req: { headers: new Headers() } })?.refuse).toMatch(/You can sign up from/)
+      expect(ageCheck(shifty({ country: 'US', birthYear: year - 15, birthMonth: 1 })).result).toBe('too-young')
+      const out = ageGate(shifty({ secret: SECRET, canSetMinor: () => false }))({ collections: [{ slug: 'users', fields: [] }] } as never)
+      expect((out as unknown as { custom: { ageGate: { minimumAge: number } } }).custom.ageGate.minimumAge).toBe(16)
+    })
   })
 })
 

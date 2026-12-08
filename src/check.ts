@@ -37,8 +37,10 @@ const ym = (year: number, month: number): string => {
  * month.
  */
 export function ageCheck(input: AgeInput): AgeResult {
-  assertMinimumAge(input.minimumAge)
-  return ageCheckWith({ ...input, ages: readAges(input.ages) })
+  // Read once, then checked and used as read: a getter can't hand the check one value and the rule another.
+  const minimumAge = input.minimumAge
+  assertMinimumAge(minimumAge)
+  return ageCheckWith({ ...input, minimumAge, ages: readAges(input.ages) })
 }
 
 /**

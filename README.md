@@ -2,7 +2,7 @@
 
 Age gate for Payload: a birth month and year check at sign-up, or a self-declared tick box at the local age of majority, that stores only how long an account is a minor, from a table of ages by country.
 
-**Status:** early, 0.x. 131 tests pass: the age arithmetic, the cookie, the tick path, postal codes, the fields, the adult question and the transactions, against a real Payload 3.92 with an in-memory MongoDB. The forms are checked only as server-rendered markup and haven't been tried in a browser yet, and it isn't in use on any site yet. **The table of ages hasn't been checked by a lawyer.** Have yours check it for the places you serve before you rely on it.
+**Status:** early, 0.x. 132 tests pass: the age arithmetic, the cookie, the tick path, postal codes, the fields, the adult question and the transactions, against a real Payload 3.92 with an in-memory MongoDB. The forms are checked only as server-rendered markup and haven't been tried in a browser yet, and it isn't in use on any site yet. **The table of ages hasn't been checked by a lawyer.** Have yours check it for the places you serve before you rely on it.
 
 ## What it does
 

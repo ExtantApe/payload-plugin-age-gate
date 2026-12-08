@@ -121,9 +121,9 @@ export type AgeGateCheckResult = { refuse?: string; code?: AgeGateRefusal; setCo
  */
 export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 'secret'>) {
   assertSecret(opts.secret)
-  assertMinimumAge(opts.minimumAge)
-  // Read once, like the ages below: a value changed on the host's object later changes nothing.
+  // Read once, checked and used as read, like the ages below: a value changed on the host's object later changes nothing.
   const minimumAge = opts.minimumAge
+  assertMinimumAge(minimumAge)
   // A checked, frozen copy: later changes to the host's own object can't change the ages used here.
   const rules = freezeAges(opts.ages)
   // Each country missing from the table is logged once per check, so a busy sign-up page doesn't fill the log.
@@ -260,7 +260,9 @@ export const ageGate =
   (config: Config): Config => {
     const users = opts.users ?? 'users'
     assertSecret(opts.secret)
-    assertMinimumAge(opts.minimumAge)
+    // Read once, checked and used as read.
+    const minimumAge = opts.minimumAge
+    assertMinimumAge(minimumAge)
     assertAgesKeys(opts.ages)
     const found = (config.collections ?? []).some((c) => c.slug === users)
     if (!found) throw new Error(`age-gate: no "${users}" collection.`)
@@ -291,7 +293,7 @@ export const ageGate =
           },
         }
       }),
-      custom: { ...config.custom, ageGate: { users, minimumAge: opts.minimumAge ?? 13 }, ageGateOnEvent: opts.onEvent },
+      custom: { ...config.custom, ageGate: { users, minimumAge: minimumAge ?? 13 }, ageGateOnEvent: opts.onEvent },
     }
   }
 
