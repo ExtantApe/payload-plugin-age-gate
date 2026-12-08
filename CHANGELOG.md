@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **A badly written `ages` key stops start-up.** `ruleFor` upper-cases the country and region before it looks them up, so a host key such as `au-xx`, `Us` or ` US-CA ` was never matched, and that place silently fell back to its country's rule, which can give lower ages. `ageGate` and `ageGateCheck` now throw at start-up when any key isn't upper-case, trimmed and shaped like `CC` or `CC-REGION`. The message names every bad key and its fix. **Host action:** a host table with such a key must be corrected. The default table's values are unchanged.
+- **The whole table is checked, and the exported lookups check it too.** `null`, a number, a boolean, an array, a function or an empty object is refused, and so is an entry whose `consent` and `majority` aren't whole numbers from 0 to 130 with majority no lower than consent. `ruleFor`, `ruleForPostal`, `tickAge`, `regionFromPostal`, `isListed`, `hasRegions`, `maxMajority`, `ageCheck` and `assertAllowedAge` throw the same message when given such a table, so a host calling them directly gets the same protection as start-up. Leaving `ages` out still means the built-in table.
+- **The plugin keeps its own frozen copy of the table.** `ageGateCheck` copies and freezes the host's table once, so changing the host's object later changes nothing. The exported `AGES` is frozen too. **Host action:** code that changed `AGES` in place must build its own table instead, such as `{ ...AGES, XX: { consent: 13, majority: 18 } }`.
+- Tested: 18 new tests in `test/plugin.test.ts` (114 in all), with mutation checks. Not tested: a real Payload boot with a bad table (the throw happens in the plugin function, before Payload builds its config).
+
 ## 0.4.0 (2026-12-07)
 
 Country and postal code are required on the tick path (owner's ruling), which changes 0.3.0 behavior.

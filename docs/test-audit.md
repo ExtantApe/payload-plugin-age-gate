@@ -2,6 +2,24 @@
 
 Newest first.
 
+## 2026-12-08: the whole ages table is checked, everywhere it is read
+
+Suite: 103 tests before, 114 after (`npx vitest run`). Kids' safety, so always covered.
+
+- **Promises:** a host table that isn't a non-empty plain object, or has an entry without whole-number consent and majority (majority no lower than consent), stops start-up in `ageGate` and `ageGateCheck`. Every exported lookup (`ruleFor`, `ruleForPostal`, `tickAge`, `regionFromPostal`, `isListed`, `hasRegions`, `maxMajority`, `ageCheck`, `assertAllowedAge`) refuses the same tables, bad keys included. `ageGateCheck` works from its own frozen copy, and `AGES` is frozen.
+- **Tests added** (`test/plugin.test.ts`, 11 cases): null, a number, a boolean, an array, a function and an empty object refused at start-up and in `ageGateCheck`; entries with a missing, non-numeric or fractional age, or majority below consent; a Mississippi 19-year-old through every exported lookup with a lower-case region key, and the same table written correctly keeping them a minor; null, an array and an empty table refused by the lookups; changes to the host's object after start-up ignored; the built-in table frozen.
+- **Mutation checks.** 2 mutations by hand, each restored: the check taken out of `ruleFor` (2 tests fail), and `ageGateCheck` using the host's object without a copy (1 test fails).
+- **Gaps skipped (and why):** a real Payload boot with a bad table, as before. The client form calls `tickAge`, so a bad table there throws while rendering; that is covered by the `tickAge` test and isn't rendered separately.
+
+## 2026-12-07: ages table keys must be upper-case
+
+Suite: 96 tests before, 103 after (`npx vitest run`). Kids' safety, so always covered.
+
+- **Promise:** a host `ages` key that `ruleFor` can never match (lower case, mixed case, spaces around it, or not shaped like `CC` or `CC-REGION`) stops start-up in `ageGate` and `ageGateCheck`, with every bad key named in one message. Before, such a region silently followed its country's rule, which can be lower.
+- **Tests added** (`test/plugin.test.ts`, 7): a lower-case country key, a mixed-case region key, a key with spaces, a key of the wrong shape (`USA`), several bad keys reported together with a good one left out of the message, the same refusal from `ageGateCheck`, and the default table and a good host table passing.
+- **Mutation check.** 1 mutation by hand, restored: the check switched off made 6 tests fail (the passing-table test still passes, as it should).
+- **Gaps skipped (and why):** a real Payload boot with a bad table, because the throw happens in the plugin function before Payload builds its config. The check is on key shape only; whether a region code is a real one is the host's table to get right.
+
 ## 2026-12-07: review fixes, a region against a postal code and regions a host adds
 
 Suite: 86 tests before, 96 after (`npx vitest run`). Kids' safety, so always covered.

@@ -57,6 +57,7 @@ export const AGES: Record<string, AgeRule> = {
  * when a country has regional rules and no region is given, the highest consent and majority among them is used.
  */
 export function ruleFor(country: string, region?: string | null, ages: Record<string, AgeRule> = AGES): AgeRule {
+  assertAgesKeys(ages)
   const c = country.trim().toUpperCase()
   const r = region?.trim().toUpperCase()
   if (r && ages[`${c}-${r}`]) return ages[`${c}-${r}`]!
@@ -73,5 +74,83 @@ export function ruleFor(country: string, region?: string | null, ages: Record<st
  */
 export const stricter = (a: AgeRule, b: AgeRule): AgeRule => ({ consent: Math.max(a.consent, b.consent), majority: Math.max(a.majority, b.majority) })
 
+const KEY_SHAPE = /^[A-Z]{2}(-[A-Z0-9]+)?$/
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false
+  const proto = Object.getPrototypeOf(v)
+  return proto === Object.prototype || proto === null
+}
+
+const isAge = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 130
+
+// Tables already checked and frozen, so a lookup doesn't check them again. A table that isn't frozen is checked on every
+// call, since its owner can still change it.
+const checked = new WeakSet<object>()
+
+/**
+ * Refuses an ages table the lookups can't read safely, listing every problem in one message.
+ *
+ * - The table must be a plain object with at least one entry. `null`, a number, a boolean, an array, a function or an
+ *   empty object would otherwise send every place to the 13 and 18 default, or make every sign-up throw.
+ * - Every key must be upper-case and shaped like `CC` or `CC-REGION`. Lookups upper-case the country and region, so a
+ *   key such as "au-xx" or " US " is never matched, and its place falls back to the country's rule, which can give
+ *   lower ages.
+ * - Every entry must give `consent` and `majority` as whole numbers from 0 to 130, with `majority` no lower than
+ *   `consent`.
+ *
+ * `undefined` means the built-in table and passes. The plugin runs this at start-up, and every exported lookup runs it
+ * on the table it is given.
+ */
+export function assertAgesKeys(ages: unknown): void {
+  if (ages === undefined) return
+  if (typeof ages === 'object' && ages !== null && checked.has(ages)) return
+  if (!isPlainObject(ages)) {
+    const what = ages === null ? 'null' : Array.isArray(ages) ? 'an array' : `a ${typeof ages}`
+    throw new Error(`age-gate: the ages table must be an object of places and their ages, not ${what}. Leave it out to use the built-in table.`)
+  }
+  const keys = Object.keys(ages)
+  if (!keys.length) throw new Error('age-gate: the ages table is empty, so every place would get the 13 and 18 default. Leave it out to use the built-in table.')
+  const bad: string[] = []
+  for (const key of keys) {
+    if (!KEY_SHAPE.test(key)) {
+      const fixed = key.trim().toUpperCase()
+      bad.push(
+        KEY_SHAPE.test(fixed)
+          ? `age-gate: the ages table key ${JSON.stringify(key)} must be upper-case with no spaces (${JSON.stringify(fixed)}); other keys are never matched.`
+          : `age-gate: the ages table key ${JSON.stringify(key)} must look like "CC" or "CC-REGION", upper-case, with no spaces; other keys are never matched.`,
+      )
+    }
+    const rule = ages[key]
+    if (!isPlainObject(rule) || !isAge(rule.consent) || !isAge(rule.majority) || rule.majority < rule.consent) {
+      bad.push(`age-gate: the ages table entry ${JSON.stringify(key)} must give consent and majority as whole numbers from 0 to 130, with majority no lower than consent.`)
+    }
+  }
+  if (bad.length) throw new Error(bad.join('\n'))
+  if (Object.isFrozen(ages) && Object.values(ages).every((r) => Object.isFrozen(r))) checked.add(ages)
+}
+
+/**
+ * A checked, frozen copy of an ages table, made once at start-up, so later changes to the host's own object can't
+ * change the ages the plugin uses. `undefined` gives the built-in table.
+ */
+export function freezeAges(ages: unknown): Record<string, AgeRule> {
+  if (ages === undefined) return AGES
+  assertAgesKeys(ages)
+  const copy: Record<string, AgeRule> = {}
+  for (const [key, rule] of Object.entries(ages as Record<string, AgeRule>)) copy[key] = Object.freeze({ ...rule })
+  Object.freeze(copy)
+  checked.add(copy)
+  return copy
+}
+
+// The built-in table is frozen too, so nothing can change it at run time.
+for (const rule of Object.values(AGES)) Object.freeze(rule)
+Object.freeze(AGES)
+checked.add(AGES)
+
 /** The highest age of majority anywhere in the table: the cap on how long anyone stays a minor. */
-export const maxMajority = (ages: Record<string, AgeRule> = AGES) => Math.max(DEFAULT_RULE.majority, ...Object.values(ages).map((a) => a.majority))
+export const maxMajority = (ages: Record<string, AgeRule> = AGES) => {
+  assertAgesKeys(ages)
+  return Math.max(DEFAULT_RULE.majority, ...Object.values(ages).map((a) => a.majority))
+}

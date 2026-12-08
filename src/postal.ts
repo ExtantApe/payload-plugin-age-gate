@@ -1,4 +1,4 @@
-import { AGES, ruleFor, stricter, type AgeRule } from './ages.js'
+import { AGES, assertAgesKeys, ruleFor, stricter, type AgeRule } from './ages.js'
 
 // Postal codes to regions, for the places where the age of majority differs inside a country (US states, Canadian
 // provinces). Only what the ages table needs: a US ZIP code is matched on its first three digits against Alabama,
@@ -25,6 +25,7 @@ export type PostalResult = { valid: true; region: string | null } | { valid: fal
  * lookup is never stored.
  */
 export function regionFromPostal(country: string, postal: unknown, ages: Record<string, AgeRule> = AGES): PostalResult {
+  assertAgesKeys(ages)
   const c = country.trim().toUpperCase()
   const p = typeof postal === 'string' ? postal.trim().toUpperCase() : ''
   if (c === 'US') {
@@ -43,10 +44,14 @@ export function regionFromPostal(country: string, postal: unknown, ages: Record<
 }
 
 /** Whether a country is in the ages table. A country that isn't gets the default 13 and 18. */
-export const isListed = (country: string, ages: Record<string, AgeRule> = AGES) => Object.hasOwn(ages, country.trim().toUpperCase())
+export const isListed = (country: string, ages: Record<string, AgeRule> = AGES) => {
+  assertAgesKeys(ages)
+  return Object.hasOwn(ages, country.trim().toUpperCase())
+}
 
 /** Whether the table has region rules for this country, so a region or postal code is needed to pick one. */
 export const hasRegions = (country: string, ages: Record<string, AgeRule> = AGES) => {
+  assertAgesKeys(ages)
   const c = country.trim().toUpperCase()
   return Object.keys(ages).some((k) => k.startsWith(`${c}-`))
 }
