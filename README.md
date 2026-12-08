@@ -2,7 +2,7 @@
 
 Age gate for Payload: a birth month and year check at sign-up, or a self-declared tick box at the local age of majority, that stores only how long an account is a minor, from a table of ages by country.
 
-**Status:** early, 0.x. 130 tests pass: the age arithmetic, the cookie, the tick path, postal codes, the fields, the adult question and the transactions, against a real Payload 3.92 with an in-memory MongoDB. The forms are checked only as server-rendered markup and haven't been tried in a browser yet, and it isn't in use on any site yet. **The table of ages hasn't been checked by a lawyer.** Have yours check it for the places you serve before you rely on it.
+**Status:** early, 0.x. 131 tests pass: the age arithmetic, the cookie, the tick path, postal codes, the fields, the adult question and the transactions, against a real Payload 3.92 with an in-memory MongoDB. The forms are checked only as server-rendered markup and haven't been tried in a browser yet, and it isn't in use on any site yet. **The table of ages hasn't been checked by a lawyer.** Have yours check it for the places you serve before you rely on it.
 
 ## What it does
 
@@ -108,7 +108,7 @@ plugins: [
     canSetMinor: ({ req }) => isStaff(req.user),
     onEvent: (e) => audit(e), // minor-set, minor-cleared, asked-again
     // ages: { ...AGES, XX: { consent: 13, majority: 18 } }, // after your lawyer's review. The table must be a plain object of data: keys upper-case, `CC` or `CC-REGION`, and each entry a plain object with whole-number consent from 13 and majority from consent, up to 130. A getter, a symbol key or a non-enumerable key stops start-up, and the exported lookups refuse it too. The plugin and the lookups work from a frozen copy of the keys the table lists, read once: a key the table hides from its own key list, as a Proxy can, is never read or used.
-    // minimumAge: 16, // a whole number from 13 to 130, default 13. It is read again on each call, so a value changed to something invalid after start-up makes sign-ups throw, and nobody gets in.
+    // minimumAge: 16, // a whole number from 13 to 130, default 13. It is read once, when the check is made, so changing it afterward changes nothing.
   }),
 ]
 

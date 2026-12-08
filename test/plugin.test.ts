@@ -502,6 +502,15 @@ describe('the age gate on a users collection', () => {
       expect(() => start(undefined)).not.toThrow()
       expect(ageCheck({ ...born, minimumAge: 16 }).result).toBe('adult')
     })
+    it('reads it once, so a value changed later, valid or not, changes nothing', () => {
+      const answers = { country: 'US', postalCode: '77001', birthYear: new Date().getUTCFullYear() - 15, birthMonth: 1 }
+      for (const later of [0, 12, 13, 131, '16', null, Number.NaN, Infinity]) {
+        const opts: { secret: string; minimumAge: unknown } = { secret: SECRET, minimumAge: 16 }
+        const c = ageGateCheck(opts as never)
+        opts.minimumAge = later
+        expect(c({ answers, req: { headers: new Headers() } })?.refuse).toMatch(/You can sign up from/)
+      }
+    })
   })
 })
 

@@ -122,6 +122,8 @@ export type AgeGateCheckResult = { refuse?: string; code?: AgeGateRefusal; setCo
 export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 'secret'>) {
   assertSecret(opts.secret)
   assertMinimumAge(opts.minimumAge)
+  // Read once, like the ages below: a value changed on the host's object later changes nothing.
+  const minimumAge = opts.minimumAge
   // A checked, frozen copy: later changes to the host's own object can't change the ages used here.
   const rules = freezeAges(opts.ages)
   // Each country missing from the table is logged once per check, so a busy sign-up page doesn't fill the log.
@@ -170,7 +172,7 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
     // fields in the request can't hand a child a pass.
     const hasBirth = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== ''
     if (Object.hasOwn(a, 'ofAge') && a.ofAge === true && !hasBirth(a.birthYear) && !hasBirth(a.birthMonth)) return undefined
-    const result: AgeResult = ageCheckWith({ country, region: given, birthYear: Number(a.birthYear), birthMonth: Number(a.birthMonth), ages: rules, minimumAge: opts.minimumAge }, rule)
+    const result: AgeResult = ageCheckWith({ country, region: given, birthYear: Number(a.birthYear), birthMonth: Number(a.birthMonth), ages: rules, minimumAge }, rule)
     if (result.result === 'invalid') return { refuse: result.reason, code: 'invalid' }
     if (result.result === 'too-young') return { refuse: tooYoungMessage(result.allowedFrom), code: 'too-young', setCookies: [blockCookie(opts.secret, result.allowedFrom)] }
     if (result.result === 'minor') {
