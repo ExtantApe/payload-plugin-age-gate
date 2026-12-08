@@ -67,5 +67,11 @@ export function ruleFor(country: string, region?: string | null, ages: Record<st
   return { consent: Math.max(base.consent, ...regional.map((x) => x.consent)), majority: Math.max(base.majority, ...regional.map((x) => x.majority)), note: 'highest of its regions (no region given)' }
 }
 
+/**
+ * The stricter of two rules: the higher consent age and the higher age of majority, each taken on its own. One place
+ * can have the higher consent age and the other the higher majority (Quebec 14 and 18, British Columbia 13 and 19).
+ */
+export const stricter = (a: AgeRule, b: AgeRule): AgeRule => ({ consent: Math.max(a.consent, b.consent), majority: Math.max(a.majority, b.majority) })
+
 /** The highest age of majority anywhere in the table: the cap on how long anyone stays a minor. */
 export const maxMajority = (ages: Record<string, AgeRule> = AGES) => Math.max(DEFAULT_RULE.majority, ...Object.values(ages).map((a) => a.majority))

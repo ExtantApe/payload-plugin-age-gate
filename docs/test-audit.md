@@ -2,6 +2,17 @@
 
 Newest first.
 
+## 2026-12-07: review fixes, a region against a postal code and regions a host adds
+
+Suite: 86 tests before, 96 after (`npx vitest run`). Kids' safety, so always covered.
+
+- **What the review found.** High: when a region and a postal code disagreed, `ageGateCheck` picked one place by its age of majority alone and used that place's consent age too. A 13-year-old with region `QC` (consent 14) and an Ontario code passed, and so did one with region `BC` and a Quebec code. The earlier test for the disagreement only covered majority in the US. Medium: the lookup maps only US and Canadian codes, so with a host's own region in the table (`AU-XX`, `US-CA`) a valid code got the country's base rule and failed open. Low: the CHANGELOG said 85 tests while the README and the run said 86.
+- **The change.** The higher consent age and the higher age of majority are each taken (`stricter` in `src/ages.ts`). `ruleForPostal` gives a valid code it can't place the highest of each age among the country's regions and marks it `mapped: false`. A code starting with X takes the higher of each age of the two territories.
+- **Promises:** neither a region nor a postal code can lower the consent age or the age of majority; a code that can't be placed never gets less than the country's strictest region; a code that can be placed keeps its own region's rule; the default table's answers are unchanged (Texas 18).
+- **Tests added** (`test/postal.test.ts`, 10): a 13-year-old refused, with the block cookie, for QC against ON and BC in both directions, and a 14-year-old let in as a minor; an 18-year-old a minor for BC against ON and QC in both directions, and a 19-year-old an adult; QC with BC giving 14 and 19; AL against TX, and MS against AL and NE, in both directions; a host table with consent 16 in one state; host-added `AU-XX`, `AU-YY` and `US-CA` (a code that can't be placed gets 16 and 21, through `ruleForPostal`, `tickAge` and the check); a California-style ZIP and a Texas ZIP under that table, with Alabama still placed; a missing or unreadable code still refused; the host's region deciding for a code that can't be placed, and a placed code still counting against it; the territories split by a host.
+- **Mutation checks.** 2 mutations by hand, each restored. Both fail the suite: consent taken from the place with the higher majority (5 tests fail); the highest-of-regions rule for an unplaced code switched off (2 tests fail).
+- **Gaps skipped (and why):** a `region` is the host's answer and is trusted, as before; whether a host takes it from the browser is the host's code, and the README now says to work it out on the server. A region name the table doesn't list still follows its country's rule. The CHANGELOG and README counts now both say 96, matching the run.
+
 ## 2026-12-07: postal codes, country on every path, the tick form
 
 - Promises: a US ZIP maps to Alabama, Nebraska or Mississippi (19, 19, 21) and every other US code to the country's 18; a Canadian code maps by first letter; a missing or invalid code gives the highest age and never a lower one; country is required on the tick path and a postal code or region where the table has regions; a region and a postal code that disagree take the higher age; an unlisted country gets 13 and 18 and still blocks under 13; a refused child who then ticks is blocked; a tick block date is a January at least a year out; the tick form starts ticked, requires country and postal code and posts no birth fields while ticked.

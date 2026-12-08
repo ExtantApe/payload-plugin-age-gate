@@ -4,9 +4,9 @@ import type { CollectionConfig, Config, Endpoint, Field, PayloadRequest, Plugin 
 import { APIError, commitTransaction, createLocalReq, initTransaction, killTransaction } from 'payload'
 
 import { isStaff } from './access.js'
-import { AGES, DEFAULT_RULE, maxMajority, ruleFor, type AgeRule } from './ages.js'
-import { hasRegions, isListed, regionFromPostal } from './postal.js'
-import { ageCheck, askAgainUntil, capFor, coarsen, isMinor, type AgeResult } from './check.js'
+import { AGES, DEFAULT_RULE, maxMajority, ruleFor, stricter, type AgeRule } from './ages.js'
+import { hasRegions, isListed, ruleForPostal } from './postal.js'
+import { ageCheck, ageCheckWith, askAgainUntil, capFor, coarsen, isMinor, type AgeResult } from './check.js'
 
 export { AGES, DEFAULT_RULE, maxMajority, ruleFor, type AgeRule } from './ages.js'
 export { hasRegions, isListed, regionFromPostal, ruleForPostal, tickAge, type PostalResult } from './postal.js'
@@ -144,15 +144,19 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
       }
     }
     const given = a.region ? String(a.region) : null
-    let region = given
+    const rules = opts.ages ?? AGES
+    // The rule that applies, once a region or a postal code has settled it. With neither, the country's rule is looked
+    // up by the check below.
+    let rule: AgeRule | undefined = given ? ruleFor(country, given, rules) : undefined
     const hasPostal = a.postalCode !== undefined && a.postalCode !== null && String(a.postalCode).trim() !== ''
     if (hasPostal) {
-      const p = regionFromPostal(country, a.postalCode, opts.ages)
+      const p = ruleForPostal(country, a.postalCode, rules)
       if (!p.valid) return { refuse: 'Check your postal code.', code: 'invalid' }
-      // If a region came with the postal code too, the higher age of majority applies, so neither can lower it.
-      const fromPostal = p.region ?? 'OTHER'
-      const rules = opts.ages ?? AGES
-      region = given && ruleFor(country, given, rules).majority > ruleFor(country, fromPostal, rules).majority ? given : fromPostal
+      // If a region came with the postal code too, the higher consent age and the higher age of majority each apply,
+      // so neither answer can lower either age: Quebec has the higher consent age (14) and British Columbia the higher
+      // majority (19). A code the lookup can't match to a region says nothing about the region, so a region the host
+      // worked out stands. With no region, that code gets the highest ages of the country's regions.
+      rule = rule && p.mapped ? stricter(rule, p.rule) : (rule ?? p.rule)
     } else if (!given && hasRegions(country, opts.ages)) {
       return { refuse: 'Enter your postal code.', code: 'invalid' }
     }
@@ -163,14 +167,7 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
     // fields in the request can't hand a child a pass.
     const hasBirth = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== ''
     if (Object.hasOwn(a, 'ofAge') && a.ofAge === true && !hasBirth(a.birthYear) && !hasBirth(a.birthMonth)) return undefined
-    const result: AgeResult = ageCheck({
-      country,
-      region,
-      birthYear: Number(a.birthYear),
-      birthMonth: Number(a.birthMonth),
-      ages: opts.ages,
-      minimumAge: opts.minimumAge,
-    })
+    const result: AgeResult = ageCheckWith({ country, region: given, birthYear: Number(a.birthYear), birthMonth: Number(a.birthMonth), ages: opts.ages, minimumAge: opts.minimumAge }, rule)
     if (result.result === 'invalid') return { refuse: result.reason, code: 'invalid' }
     if (result.result === 'too-young') return { refuse: tooYoungMessage(result.allowedFrom), code: 'too-young', setCookies: [blockCookie(opts.secret, result.allowedFrom)] }
     if (result.result === 'minor') {

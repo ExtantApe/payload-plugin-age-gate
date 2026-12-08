@@ -145,6 +145,130 @@ describe('the check with country and postal code', () => {
   })
 })
 
+describe('a region and a postal code that disagree', () => {
+  const at = (age: number) => ({ birthYear: y - age, birthMonth: 1 })
+  const ca = (region: string, postalCode: string, age: number) => check({ answers: { country: 'CA', region, postalCode, ...at(age) }, req })
+  const us = (region: string, postalCode: string, age: number) => check({ answers: { country: 'US', region, postalCode, ...at(age) }, req })
+  // Made-up codes: H Quebec (consent 14, majority 18), M Ontario (13 and 18), V British Columbia (13 and 19).
+  const QC = 'H2Y 1A1'
+  const ON = 'M5V 1A1'
+  const BC = 'V6B 1A1'
+
+  it('refuses a 13-year-old when either one says Quebec, whichever way round', () => {
+    for (const [region, code] of [['QC', ON], ['ON', QC], ['BC', QC], ['QC', BC]] as const) {
+      const r = ca(region, code, 13)
+      expect(r?.code, `${region} ${code}`).toBe('too-young')
+      expect(r?.setCookies, `${region} ${code}`).toHaveLength(1)
+      expect(ca(region, code, 14)?.flag, `${region} ${code}`).toBe('minor')
+    }
+    // Where neither says Quebec, 13 is still old enough to consent.
+    expect(ca('ON', BC, 13)?.flag).toBe('minor')
+    expect(ca('BC', ON, 13)?.flag).toBe('minor')
+  })
+
+  it('keeps an 18-year-old a minor when either one says a province with majority 19', () => {
+    for (const [region, code] of [['BC', ON], ['ON', BC], ['BC', QC], ['QC', BC]] as const) {
+      const r = ca(region, code, 18)
+      expect(r?.flag, `${region} ${code}`).toBe('minor')
+      expect(r?.userData?.minorUntil, `${region} ${code}`).toBe(`${y + 2}-01`)
+      expect(ca(region, code, 19), `${region} ${code}`).toBeUndefined()
+    }
+    expect(ca('ON', QC, 18)).toBeUndefined()
+  })
+
+  it('takes each age from the stricter place: Quebec and British Columbia together give 14 and 19', () => {
+    for (const [region, code] of [['QC', BC], ['BC', QC]] as const) {
+      expect(ca(region, code, 13)?.code).toBe('too-young')
+      expect(ca(region, code, 14)?.flag).toBe('minor')
+      expect(ca(region, code, 18)?.flag).toBe('minor')
+      expect(ca(region, code, 19)).toBeUndefined()
+    }
+  })
+
+  it('takes the higher US age of majority whichever answer carries it', () => {
+    // Alabama (19) against Texas (18), both ways round.
+    expect(us('TX', '35004', 18)?.flag).toBe('minor')
+    expect(us('AL', '77001', 18)?.flag).toBe('minor')
+    expect(us('TX', '77001', 18)).toBeUndefined()
+    // Mississippi (21) against Alabama (19) and Nebraska (19), both ways round.
+    for (const [region, zip] of [['AL', '39201'], ['MS', '35004'], ['NE', '39201'], ['MS', '68001']] as const) {
+      expect(us(region, zip, 20)?.flag, `${region} ${zip}`).toBe('minor')
+      expect(us(region, zip, 21), `${region} ${zip}`).toBeUndefined()
+    }
+    expect(us('AL', '68001', 19)).toBeUndefined()
+  })
+
+  it('applies a host table the same way, each age from the stricter place', () => {
+    // A host raises consent in Alabama and keeps Mississippi at 13 and 21.
+    const c = ageGateCheck({ secret, ages: { ...AGES, 'US-AL': { consent: 16, majority: 19 } } })
+    const run = (region: string, postalCode: string, age: number) => c({ answers: { country: 'US', region, postalCode, ...at(age) }, req })
+    for (const [region, zip] of [['AL', '39201'], ['MS', '35004']] as const) {
+      expect(run(region, zip, 15)?.code, `${region} ${zip}`).toBe('too-young')
+      expect(run(region, zip, 20)?.flag, `${region} ${zip}`).toBe('minor')
+    }
+  })
+})
+
+describe('a region the postal code lookup does not know', () => {
+  const at = (age: number) => ({ birthYear: y - age, birthMonth: 1 })
+  // A host adds two Australian regions and a US state. The lookup maps none of them. All codes are made up.
+  const ages = { ...AGES, 'AU-XX': { consent: 16, majority: 18 }, 'AU-YY': { consent: 13, majority: 21 }, 'US-CA': { consent: 16, majority: 18 } }
+  const c = ageGateCheck({ secret, ages })
+
+  it('gives a valid code it cannot place the highest consent age and the highest majority of the regions', () => {
+    expect(ruleForPostal('AU', '2000', ages)).toMatchObject({ valid: true, mapped: false, region: null, rule: { consent: 16, majority: 21 } })
+    expect(tickAge('AU', '2000', ages)).toBe(21)
+    expect(c({ answers: { country: 'AU', postalCode: '2000', ...at(15) }, req })?.code).toBe('too-young')
+    expect(c({ answers: { country: 'AU', postalCode: '2000', ...at(16) }, req })?.flag).toBe('minor')
+    expect(c({ answers: { country: 'AU', postalCode: '2000', ...at(20) }, req })?.flag).toBe('minor')
+    expect(c({ answers: { country: 'AU', postalCode: '2000', ...at(21) }, req })).toBeUndefined()
+    // Without the host's regions the same code gets Australia's own 13 and 18.
+    expect(ruleForPostal('AU', '2000')).toMatchObject({ valid: true, mapped: true, rule: { consent: 13, majority: 18 } })
+    expect(check({ answers: { country: 'AU', postalCode: '2000', ...at(15) }, req })?.flag).toBe('minor')
+  })
+
+  it('does the same for a US ZIP outside the three states it maps, and still places those three', () => {
+    // 90210 could be in the host's state, so it takes 16 from it and 21 from Mississippi.
+    expect(ruleForPostal('US', '90210', ages)).toMatchObject({ valid: true, mapped: false, rule: { consent: 16, majority: 21 } })
+    expect(c({ answers: { country: 'US', postalCode: '90210', ...at(15) }, req })?.code).toBe('too-young')
+    expect(c({ answers: { country: 'US', postalCode: '77001', ...at(15) }, req })?.code).toBe('too-young')
+    expect(c({ answers: { country: 'US', postalCode: '90210', ...at(20) }, req })?.flag).toBe('minor')
+    expect(tickAge('US', '90210', ages)).toBe(21)
+    // An Alabama ZIP is certainly Alabama: 13 and 19.
+    expect(ruleForPostal('US', '35004', ages)).toMatchObject({ mapped: true, region: 'AL', rule: { consent: 13, majority: 19 } })
+    expect(c({ answers: { country: 'US', postalCode: '35004', ...at(15) }, req })?.flag).toBe('minor')
+    expect(c({ answers: { country: 'US', postalCode: '35004', ...at(19) }, req })).toBeUndefined()
+    // With the default table every US region is one the lookup knows, so Texas keeps 18.
+    expect(ruleForPostal('US', '90210')).toMatchObject({ mapped: true, rule: { consent: 13, majority: 18 } })
+  })
+
+  it('still requires a postal code or a region for that country, and refuses a code it cannot read', () => {
+    expect(c({ answers: { country: 'AU', ofAge: true }, req })?.code).toBe('invalid')
+    expect(c({ answers: { country: 'AU', postalCode: 'x', ...at(30) }, req })?.code).toBe('invalid')
+    expect(ruleForPostal('AU', '', ages)).toMatchObject({ valid: false, mapped: false, rule: { consent: 16, majority: 21 } })
+  })
+
+  it('uses the region the host worked out when the code cannot be placed, and its own rule for a mapped code', () => {
+    const run = (country: string, region: string, postalCode: string, age: number) => c({ answers: { country, region, postalCode, ...at(age) }, req })
+    expect(run('AU', 'XX', '2000', 15)?.code).toBe('too-young')
+    expect(run('AU', 'XX', '2000', 18)).toBeUndefined()
+    expect(run('AU', 'YY', '2000', 15)?.flag).toBe('minor')
+    expect(run('AU', 'YY', '2000', 20)?.flag).toBe('minor')
+    expect(run('US', 'CA', '90210', 15)?.code).toBe('too-young')
+    expect(run('US', 'CA', '90210', 18)).toBeUndefined()
+    // A code that is placed still counts against the region: the host's state with a Mississippi ZIP gives 16 and 21.
+    expect(run('US', 'CA', '39201', 15)?.code).toBe('too-young')
+    expect(run('US', 'CA', '39201', 20)?.flag).toBe('minor')
+  })
+
+  it('gives a territory code the higher of each age where a host separates the two territories', () => {
+    const split = { ...AGES, 'CA-NT': { consent: 13, majority: 19 }, 'CA-NU': { consent: 16, majority: 19 } }
+    expect(ruleForPostal('CA', 'X0A 0A0', split).rule).toEqual({ consent: 16, majority: 19 })
+    expect(ageGateCheck({ secret, ages: split })({ answers: { country: 'CA', postalCode: 'X0A 0A0', ...at(15) }, req })?.code).toBe('too-young')
+    expect(ruleForPostal('CA', 'X0A 0A0').rule).toMatchObject({ consent: 13, majority: 19 })
+  })
+})
+
 describe('the date a tick-only refusal blocks until', () => {
   it('is January of next year, which the block cookie holds and reads back', () => {
     const now = new Date('2026-12-07T12:00:00Z')

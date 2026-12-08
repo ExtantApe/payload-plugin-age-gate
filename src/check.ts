@@ -37,12 +37,20 @@ const ym = (year: number, month: number): string => {
  * month.
  */
 export function ageCheck(input: AgeInput): AgeResult {
+  return ageCheckWith(input)
+}
+
+/**
+ * `ageCheck` with the rule already worked out, for `ageGateCheck`, which combines a region and a postal code. With no
+ * rule given it looks one up from the country and region. Not part of the package's exports.
+ */
+export function ageCheckWith(input: AgeInput, given?: AgeRule): AgeResult {
   const now = input.now ?? new Date()
   const { birthYear, birthMonth } = input
   if (!Number.isInteger(birthYear) || !Number.isInteger(birthMonth) || birthMonth < 1 || birthMonth > 12) return { result: 'invalid', reason: 'Choose your birth month and year.' }
   if (birthYear > now.getUTCFullYear() || birthYear < now.getUTCFullYear() - 130) return { result: 'invalid', reason: 'Choose your birth month and year.' }
   if (!/^[A-Za-z]{2}$/.test(input.country.trim())) return { result: 'invalid', reason: 'Choose your country.' }
-  const rule = ruleFor(input.country, input.region, input.ages ?? AGES)
+  const rule = given ?? ruleFor(input.country, input.region, input.ages ?? AGES)
   const consent = Math.max(rule.consent, input.minimumAge ?? 13)
   // The month in which someone is certainly `age` years old: the month after their birth month, `age` years on.
   const from = (age: number) => ym(birthYear + age, birthMonth + 1)
