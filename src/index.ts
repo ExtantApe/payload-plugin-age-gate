@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import type { CollectionConfig, Config, Endpoint, Field, PayloadRequest, Plugin } from 'payload'
-import { APIError, commitTransaction, createLocalReq, initTransaction, killTransaction } from 'payload'
+import { APIError, commitTransaction, createLocalReq, initTransaction, isolateObjectProperty, killTransaction } from 'payload'
 
 import { isStaff } from './access.js'
 import { AGES, DEFAULT_RULE, assertAgesKeys, assertMinimumAge, freezeAges, maxMajority, ruleFor, stricter, type AgeRule } from './ages.js'
@@ -121,7 +121,9 @@ export type AgeGateCheckResult = { refuse?: string; code?: AgeGateRefusal; setCo
  */
 export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 'secret'>) {
   assertSecret(opts.secret)
-  assertMinimumAge(opts.minimumAge)
+  // Read once, checked and used as read, like the ages below: a value changed on the host's object later changes nothing.
+  const minimumAge = opts.minimumAge
+  assertMinimumAge(minimumAge)
   // A checked, frozen copy: later changes to the host's own object can't change the ages used here.
   const rules = freezeAges(opts.ages)
   // Each country missing from the table is logged once per check, so a busy sign-up page doesn't fill the log.
@@ -170,7 +172,7 @@ export function ageGateCheck(opts: Pick<AgeGateOptions, 'ages' | 'minimumAge' | 
     // fields in the request can't hand a child a pass.
     const hasBirth = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== ''
     if (Object.hasOwn(a, 'ofAge') && a.ofAge === true && !hasBirth(a.birthYear) && !hasBirth(a.birthMonth)) return undefined
-    const result: AgeResult = ageCheckWith({ country, region: given, birthYear: Number(a.birthYear), birthMonth: Number(a.birthMonth), ages: rules, minimumAge: opts.minimumAge }, rule)
+    const result: AgeResult = ageCheckWith({ country, region: given, birthYear: Number(a.birthYear), birthMonth: Number(a.birthMonth), ages: rules, minimumAge }, rule)
     if (result.result === 'invalid') return { refuse: result.reason, code: 'invalid' }
     if (result.result === 'too-young') return { refuse: tooYoungMessage(result.allowedFrom), code: 'too-young', setCookies: [blockCookie(opts.secret, result.allowedFrom)] }
     if (result.result === 'minor') {
@@ -239,7 +241,7 @@ function adultEndpoint(opts: AgeGateOptions, users: string): Endpoint {
       const next = adultNow || until >= cap ? null : askAgainUntil(until, cap)
       // The change and its audit entry commit together. If the audit fails, nothing changes and the account stays a minor.
       await inTransaction(req, async () => {
-        await req.payload.update({ collection: users as never, id: req.user!.id, data: { minorUntil: next, minorCap: next ? cap : null } as never, overrideAccess: true, req, context: { ageGate: true } })
+        await req.payload.update({ collection: users as never, id: req.user!.id, data: { minorUntil: next, minorCap: next ? cap : null } as never, overrideAccess: true, req: ownContext(req), context: { ageGate: true } })
         await opts.onEvent?.({ type: next ? 'asked-again' : 'minor-cleared', user: String(req.user!.id), from: until, to: next, by: adultNow || next ? 'self' : 'system', req })
       })
       if (adultNow) return Response.json({ adult: true })
@@ -258,7 +260,9 @@ export const ageGate =
   (config: Config): Config => {
     const users = opts.users ?? 'users'
     assertSecret(opts.secret)
-    assertMinimumAge(opts.minimumAge)
+    // Read once, checked and used as read.
+    const minimumAge = opts.minimumAge
+    assertMinimumAge(minimumAge)
     assertAgesKeys(opts.ages)
     const found = (config.collections ?? []).some((c) => c.slug === users)
     if (!found) throw new Error(`age-gate: no "${users}" collection.`)
@@ -289,7 +293,7 @@ export const ageGate =
           },
         }
       }),
-      custom: { ...config.custom, ageGate: { users, minimumAge: opts.minimumAge ?? 13 }, ageGateOnEvent: opts.onEvent },
+      custom: { ...config.custom, ageGate: { users, minimumAge: minimumAge ?? 13 }, ageGateOnEvent: opts.onEvent },
     }
   }
 
@@ -313,7 +317,7 @@ export async function applyAgeGate(payload: import('payload').Payload, args: { u
   // keeps it, and its owner commits; otherwise the plugin opens one, with or without a `req` (age-gate#2 review).
   const started = await initTransaction(req)
   try {
-    await payload.update({ collection: users as never, id: args.userId, data: data as never, overrideAccess: true, req, context: { ageGate: true } })
+    await payload.update({ collection: users as never, id: args.userId, data: data as never, overrideAccess: true, req: ownContext(req), context: { ageGate: true } })
     if (onEvent) await onEvent({ type: 'minor-set', user: String(args.userId), from: null, to: minorUntil, by: 'signup', req })
     if (started) await commitTransaction(req)
   } catch (e) {
@@ -359,7 +363,7 @@ export async function coarsenStoredAges(payload: import('payload').Payload, args
       // An account with a value that can't be read is left whole, for staff: the field's own check would refuse it.
       if (!readable) result.unreadable.push(String(doc.id))
       if (!readable || !Object.keys(data).length) continue
-      await payload.update({ collection: users as never, id: doc.id, data: data as never, overrideAccess: true, req, context: { ageGate: true } })
+      await payload.update({ collection: users as never, id: doc.id, data: data as never, overrideAccess: true, req: ownContext(req), context: { ageGate: true } })
       result.changed++
     }
     if (started) await commitTransaction(req)
@@ -369,6 +373,13 @@ export async function coarsenStoredAges(payload: import('payload').Payload, args
   }
   return result
 }
+
+/**
+ * The same request (and its transaction) with a `context` of its own. Payload keeps an update's `context` on
+ * `req.context`, so the plugin's `ageGate` marker would otherwise stay on the caller's request, and a later staff change
+ * on that request would be taken for the plugin's own and send no event.
+ */
+const ownContext = (req: PayloadRequest): PayloadRequest => isolateObjectProperty(req, ['context'])
 
 /** Runs `work` in the request's transaction, opening (and committing or rolling back) one if it has none. */
 async function inTransaction(req: PayloadRequest, work: () => Promise<void>) {

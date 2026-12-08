@@ -131,6 +131,44 @@ describe('the age gate on a users collection', () => {
     await expect(applyAgeGate(payload, { userId: created.id, userData: { minorUntil: 'soon' } })).rejects.toThrow(/YYYY-MM/)
   })
 
+  describe('the plugin’s own changes leave the caller’s request alone', () => {
+    // Payload keeps an update's context on req.context. If the plugin's marker stayed there, a later staff change made
+    // with the same request would be taken for the plugin's own, and send no event.
+    const staffClearsOnSameReq = async (u: U, req: PayloadRequest) => {
+      expect(req.context?.ageGate).toBeUndefined()
+      const before = events.length
+      await payload.update({ collection: 'users', id: u.id, data: { minorUntil: null } as never, overrideAccess: true, req })
+      expect(events.slice(before)).toEqual([expect.objectContaining({ type: 'minor-cleared', user: String(u.id), from: '2031-01', to: null })])
+    }
+
+    it('after applyAgeGate', async () => {
+      const u = (await payload.create({ collection: 'users', data: { email: 'ctx-apply@example.invalid', password: 'pw-ctx-long' } as never })) as unknown as U
+      const req = await reqAs(staff)
+      await applyAgeGate(payload, { userId: u.id, userData: { minorUntil: '2031-01', minorCap: '2033-01' }, req })
+      await staffClearsOnSameReq(u, req)
+    })
+
+    it('after "Are you an adult now?"', async () => {
+      const u = (await payload.create({ collection: 'users', data: { email: 'ctx-adult@example.invalid', password: 'pw-ctx-long' } as never })) as unknown as U
+      await payload.update({ collection: 'users', id: u.id, data: { minorUntil: '2020-01', minorCap: '2031-01' } as never, overrideAccess: true })
+      const ep = (payload.collections.users!.config.endpoints as Endpoint[]).find((e) => e.path === '/age-gate/adult')!
+      const req = await reqAs(u)
+      ;(req as { json: () => Promise<unknown> }).json = async () => ({ adult: false })
+      await ep.handler(req)
+      await payload.update({ collection: 'users', id: u.id, data: { minorUntil: '2031-01' } as never, overrideAccess: true })
+      await staffClearsOnSameReq(u, req)
+    })
+
+    it('after coarsenStoredAges', async () => {
+      const u = (await payload.create({ collection: 'users', data: { email: 'ctx-coarsen@example.invalid', password: 'pw-ctx-long' } as never })) as unknown as U
+      await legacy(u, { minorUntil: '2030-05', minorCap: '2032-05' })
+      const req = await reqAs(staff)
+      await coarsenStoredAges(payload, { req })
+      expect(await fresh(u)).toMatchObject({ minorUntil: '2031-01' })
+      await staffClearsOnSameReq(u, req)
+    })
+  })
+
   describe('applyAgeGate without a req', () => {
     const make = async (n: string) => (await payload.create({ collection: 'users', data: { email: `${n}@example.invalid`, password: 'pw-noreq-long' } as never })) as unknown as U
     const userData = { minorUntil: '2033-01', minorCap: '2035-01' }
@@ -463,6 +501,30 @@ describe('the age gate on a users collection', () => {
       expect(() => start(16)).not.toThrow()
       expect(() => start(undefined)).not.toThrow()
       expect(ageCheck({ ...born, minimumAge: 16 }).result).toBe('adult')
+    })
+    it('reads it once, so a value changed later, valid or not, changes nothing', () => {
+      const answers = { country: 'US', postalCode: '77001', birthYear: new Date().getUTCFullYear() - 15, birthMonth: 1 }
+      for (const later of [0, 12, 13, 131, '16', null, Number.NaN, Infinity]) {
+        const opts: { secret: string; minimumAge: unknown } = { secret: SECRET, minimumAge: 16 }
+        const c = ageGateCheck(opts as never)
+        opts.minimumAge = later
+        expect(c({ answers, req: { headers: new Headers() } })?.refuse).toMatch(/You can sign up from/)
+      }
+    })
+    it('reads it once in each place, so a getter that changes with every read is checked and used as one value', () => {
+      // First read 16 (valid), every later read 5 (invalid, and too young to refuse a 15-year-old). Read twice, the
+      // check would pass the 16 and the rule would use the 5, or the other way round.
+      const shifty = <T extends object>(base: T) => {
+        let reads = 0
+        return Object.defineProperty({ ...base }, 'minimumAge', { enumerable: true, get: () => (reads++ === 0 ? 16 : 5) }) as T & { minimumAge: number }
+      }
+      const year = new Date().getUTCFullYear()
+      const answers = { country: 'US', postalCode: '77001', birthYear: year - 15, birthMonth: 1 }
+      const c = ageGateCheck(shifty({ secret: SECRET }))
+      expect(c({ answers, req: { headers: new Headers() } })?.refuse).toMatch(/You can sign up from/)
+      expect(ageCheck(shifty({ country: 'US', birthYear: year - 15, birthMonth: 1 })).result).toBe('too-young')
+      const out = ageGate(shifty({ secret: SECRET, canSetMinor: () => false }))({ collections: [{ slug: 'users', fields: [] }] } as never)
+      expect((out as unknown as { custom: { ageGate: { minimumAge: number } } }).custom.ageGate.minimumAge).toBe(16)
     })
   })
 })
