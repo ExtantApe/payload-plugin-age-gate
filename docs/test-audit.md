@@ -6,10 +6,11 @@ Newest first.
 
 Suite: 132 tests before, 134 after (`npx vitest run`). Kids' safety and the audit trail, so always covered.
 
-- **Promises:** every change to `minorUntil` that the plugin didn't make itself sends an event, including one a host hook makes to another account during the plugin's own update; and an event's `by` says `staff` only when `canSetMinor` says so.
+- **Promises:** a change a host hook makes to another account's `minorUntil` during the plugin's own update sends that account's event; and an event's `by` says `staff` only when `canSetMinor` says so. `by` describes the request, so a host hook's write to another account inside a staff request reads `staff`.
 - **Tests added** (`test/plugin.test.ts`, 'whose change an event names'): a host afterChange that sets another account's `minorUntil` during `applyAgeGate` sends that account's `minor-set`; a host write with `overrideAccess` on the member's own request is `self`, on another member's request `system`, and on staff's `staff`.
 - **Mutation checks.** Putting back the plain `ageGate` marker check fails the first; putting back `req.user ? 'staff' : 'system'` fails the second. Restored.
-- **Gaps skipped (and why):** a host hook nested inside `coarsenStoredAges` and the adult endpoint. They use the same marker as `applyAgeGate`, which the first test covers.
+- **Known gap, not covered:** a host hook that changes the same account's `minorUntil` inside the plugin's own update sends no event (already true on main). `applyAgeGate` then logs `minor-set` while the stored value ends empty, `coarsenStoredAges` logs nothing, and the adult endpoint answers a `minorUntil` it didn't store. The README states the limit; the fix is a separate change.
+- **Gaps skipped (and why):** a host hook changing another account inside `coarsenStoredAges` or the adult endpoint. The first test covers that case only for `applyAgeGate`; the other two pass the same kind of marker, but they aren't tested here.
 
 ## 2026-12-08: `minimumAge` is read once, wherever it is read
 
