@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-09: a host hook rewriting the same account (K1174)
+
+Suite: 134 tests before, 137 after (`npx vitest run`). Kids' safety and the audit trail, so always covered.
+
+- **Promise:** every change to `minorUntil` has an event or is refused. A host hook that rewrites the same account's flag inside the plugin's own update is refused and rolled back (the plugin reads the account back after its write).
+- **Tests added** (`test/plugin.test.ts`, 'a host hook that rewrites the same account'): one each for `applyAgeGate` (refuses, minor flag kept, no false `minor-set`), `coarsenStoredAges` (refuses, stored value unchanged) and the adult question (refuses, account stays a minor, no event). Each failed before the fix.
+- **Gaps skipped (and why):** a host hook that rewrites the account again during `applyAgeGate`'s fail-closed rewrite. It is read back too and reported in the error, but isn't tested separately; it is the same read-back. The README tells hosts not to change those two fields from their own hooks.
+
 ## 2026-12-09: whose change an event names
 
 Suite: 132 tests before, 134 after (`npx vitest run`). Kids' safety and the audit trail, so always covered.
@@ -9,7 +17,7 @@ Suite: 132 tests before, 134 after (`npx vitest run`). Kids' safety and the audi
 - **Promises:** a change a host hook makes to another account's `minorUntil` during the plugin's own update sends that account's event; and an event's `by` says `staff` only when `canSetMinor` says so. `by` describes the request, so a host hook's write to another account inside a staff request reads `staff`.
 - **Tests added** (`test/plugin.test.ts`, 'whose change an event names'): a host afterChange that sets another account's `minorUntil` during `applyAgeGate` sends that account's `minor-set`; a host write with `overrideAccess` on the member's own request is `self`, on another member's request `system`, and on staff's `staff`.
 - **Mutation checks.** Putting back the plain `ageGate` marker check fails the first; putting back `req.user ? 'staff' : 'system'` fails the second. Restored.
-- **Known gap, not covered:** a host hook that changes the same account's `minorUntil` inside the plugin's own update sends no event (already true on main). `applyAgeGate` then logs `minor-set` while the stored value ends empty, `coarsenStoredAges` logs nothing, and the adult endpoint answers a `minorUntil` it didn't store. The README states the limit; the fix is a separate change.
+- **Known gap, closed by K1174 (see the entry above):** a host hook that changes the same account's `minorUntil` inside the plugin's own update sent no event. `applyAgeGate` then logs `minor-set` while the stored value ends empty, `coarsenStoredAges` logs nothing, and the adult endpoint answers a `minorUntil` it didn't store. The README states the limit; the fix is a separate change.
 - **Gaps skipped (and why):** a host hook changing another account inside `coarsenStoredAges` or the adult endpoint. The first test covers that case only for `applyAgeGate`; the other two pass the same kind of marker, but they aren't tested here.
 
 ## 2026-12-08: `minimumAge` is read once, wherever it is read
