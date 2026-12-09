@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-09: a host hook rewriting the same account (K1174)
+
+Suite: 134 tests before, 139 after (`npx vitest run`). Kids' safety and the audit trail, so always covered.
+
+- **Promise:** every change to `minorUntil` has an event or is refused. A host hook that rewrites the same account's flag inside the plugin's own update is refused and rolled back (the plugin reads the account back after its write).
+- **Tests added** (`test/plugin.test.ts`, 'a host hook that rewrites the same account'): one each for `applyAgeGate` (refuses, minor flag kept, no false `minor-set`), `coarsenStoredAges` (refuses, stored value unchanged) and the adult question (refuses, account stays a minor, no event); `coarsenStoredAges` when the hook clears the field the pass did not write; and a host read hook that hides `minorUntil` not making a correct write refuse. Each failed before the fix. The first review round (security reviewer) found the last two.
+- **Known limit, not covered by a test:** a host hook that fires on every write also fires on `applyAgeGate`'s fail-closed rewrite, which runs outside a transaction and so commits. The rewrite is read back and the call throws, but the account can end with the flag cleared and no event. This is better than before (a false `minor-set` and success) and is stated in the README. Caller-owned transactions: the caller must roll back after this error.
+
 ## 2026-12-09: whose change an event names
 
 Suite: 132 tests before, 134 after (`npx vitest run`). Kids' safety and the audit trail, so always covered.

@@ -241,7 +241,9 @@ function adultEndpoint(opts: AgeGateOptions, users: string): Endpoint {
       const next = adultNow || until >= cap ? null : askAgainUntil(until, cap)
       // The change and its audit entry commit together. If the audit fails, nothing changes and the account stays a minor.
       await inTransaction(req, async () => {
-        await req.payload.update({ collection: users as never, id: req.user!.id, data: { minorUntil: next, minorCap: next ? cap : null } as never, overrideAccess: true, req: ownContext(req), context: { ageGate: String(req.user!.id) } })
+        const data = { minorUntil: next, minorCap: next ? cap : null }
+        await req.payload.update({ collection: users as never, id: req.user!.id, data: data as never, overrideAccess: true, req: ownContext(req), context: { ageGate: String(req.user!.id) } })
+        await assertStored(req.payload, users, req.user!.id, data, req)
         await opts.onEvent?.({ type: next ? 'asked-again' : 'minor-cleared', user: String(req.user!.id), from: until, to: next, by: adultNow || next ? 'self' : 'system', req })
       })
       if (adultNow) return Response.json({ adult: true })
@@ -322,6 +324,7 @@ export async function applyAgeGate(payload: import('payload').Payload, args: { u
   const started = await initTransaction(req)
   try {
     await payload.update({ collection: users as never, id: args.userId, data: data as never, overrideAccess: true, req: ownContext(req), context: { ageGate: String(args.userId) } })
+    await assertStored(payload, users, args.userId, data, req)
     if (onEvent) await onEvent({ type: 'minor-set', user: String(args.userId), from: null, to: minorUntil, by: 'signup', req })
     if (started) await commitTransaction(req)
   } catch (e) {
@@ -332,9 +335,11 @@ export async function applyAgeGate(payload: import('payload').Payload, args: { u
     // is better than a child who passes as an adult. When the caller owns the transaction, rolling back the account
     // with it is the caller's to do (see the README).
     try {
-      await payload.update({ collection: users as never, id: args.userId, data: data as never, overrideAccess: true, req: (await createLocalReq({}, payload)) as PayloadRequest, context: { ageGate: String(args.userId) } })
-    } catch (again) {
-      throw new AggregateError([e, again], 'age-gate: the audit failed and the minor flag could not be written; disable this account.')
+      const again = (await createLocalReq({}, payload)) as PayloadRequest
+      await payload.update({ collection: users as never, id: args.userId, data: data as never, overrideAccess: true, req: again, context: { ageGate: String(args.userId) } })
+      await assertStored(payload, users, args.userId, data, again)
+    } catch (second) {
+      throw new AggregateError([e, second], 'age-gate: the minor flag could not be saved (the audit failed, or a hook of yours changed it); disable this account.')
     }
     throw e
   }
@@ -368,6 +373,8 @@ export async function coarsenStoredAges(payload: import('payload').Payload, args
       if (!readable) result.unreadable.push(String(doc.id))
       if (!readable || !Object.keys(data).length) continue
       await payload.update({ collection: users as never, id: doc.id, data: data as never, overrideAccess: true, req: ownContext(req), context: { ageGate: String(doc.id) } })
+      // Both fields are checked, so a hook that clears the one this pass left alone is caught too.
+      await assertStored(payload, users, doc.id, { minorUntil: data.minorUntil ?? doc.minorUntil ?? null, minorCap: data.minorCap ?? doc.minorCap ?? null }, req)
       result.changed++
     }
     if (started) await commitTransaction(req)
@@ -384,6 +391,20 @@ export async function coarsenStoredAges(payload: import('payload').Payload, args
  * on that request would be taken for the plugin's own and send no event.
  */
 const ownContext = (req: PayloadRequest): PayloadRequest => isolateObjectProperty(req, ['context'])
+
+/**
+ * Reads the account back from the database (in the same transaction) and refuses if a host hook changed what the plugin just wrote. The
+ * plugin's marker keeps its own update from being logged as a staff change, so a hook that rewrites the same account
+ * inside it would otherwise leave a stored value no audit entry explains, and could leave a child reading as an adult.
+ * Refusing rolls the update back.
+ */
+async function assertStored(payload: import('payload').Payload, users: string, id: string | number, expected: Record<'minorUntil' | 'minorCap', string | null>, req: PayloadRequest) {
+  // Straight from the database, so no read hook of the host's (one that hides the field, say) can change the answer.
+  const stored = (await payload.db.findOne({ collection: users as never, where: { id: { equals: id } }, req })) as unknown as Record<string, string | null | undefined> | null
+  for (const key of ['minorUntil', 'minorCap'] as const) {
+    if (!stored || (stored[key] ?? null) !== (expected[key] ?? null)) throw new APIError('age-gate: a hook changed the age flag the plugin had just written, so nothing was saved. Do not change minorUntil or minorCap from your own users hooks.', 500)
+  }
+}
 
 /** Runs `work` in the request's transaction, opening (and committing or rolling back) one if it has none. */
 async function inTransaction(req: PayloadRequest, work: () => Promise<void>) {
