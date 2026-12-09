@@ -13,6 +13,8 @@ const events: AgeGateEvent[] = []
 /** When set, what `canSetMinor` answers instead of the site's rule (staff by role). */
 let onEventHook: ((e: AgeGateEvent) => unknown) | null = null
 let setMinorAnswer: (() => unknown) | null = null
+// When true, a host afterRead hides minorUntil from every read that runs hooks (a privacy hook).
+let hideMinorUntilOnRead = false
 // When set, a host's own afterChange on users runs this (once), before the plugin's hook.
 let hostAfterChange: ((args: { doc: U; req: PayloadRequest }) => Promise<void>) | null = null
 let staff: U
@@ -45,7 +47,7 @@ beforeAll(async () => {
       telemetry: false,
       typescript: { autoGenerate: false },
       db: mongooseAdapter({ url: mongo.getUri('agegate'), ensureIndexes: true }),
-      collections: [{ slug: 'users', auth: true, access: { create: () => true, update: () => true, read: () => true }, hooks: { afterChange: [async ({ doc, req }) => { const run = hostAfterChange; hostAfterChange = null; await run?.({ doc: doc as U, req }); return doc }] }, fields: [{ name: 'role', type: 'select', options: ['staff', 'member'], defaultValue: 'member' }] }],
+      collections: [{ slug: 'users', auth: true, access: { create: () => true, update: () => true, read: () => true }, hooks: { afterRead: [({ doc }) => { if (hideMinorUntilOnRead) delete (doc as { minorUntil?: unknown }).minorUntil; return doc }], afterChange: [async ({ doc, req }) => { const run = hostAfterChange; hostAfterChange = null; await run?.({ doc: doc as U, req }); return doc }] }, fields: [{ name: 'role', type: 'select', options: ['staff', 'member'], defaultValue: 'member' }] }],
       plugins: [ageGate({ secret: SECRET, canSetMinor: ((args: { req: PayloadRequest }) => (setMinorAnswer ? setMinorAnswer() : (args.req.user as unknown as U | null)?.role === 'staff')) as never, onEvent: async (e) => { events.push(e); await onEventHook?.(e) } })],
     }),
   })
@@ -361,6 +363,28 @@ describe('the age gate on a users collection', () => {
       await expect(coarsenStoredAges(payload)).rejects.toThrow(/changed/)
       expect(hostAfterChange).toBeNull()
       expect((await fresh(a)).minorUntil).toBe('2020-06')
+    })
+
+    it('coarsenStoredAges checks both fields, not only the one it wrote', async () => {
+      const a = await mk('same-coarsen-both@example.invalid')
+      await legacy(a, { minorUntil: '2020-01', minorCap: '2022-06' }) // only the cap needs rounding
+      hostAfterChange = async ({ req }) => {
+        await payload.update({ collection: 'users', id: a.id, data: { minorUntil: null } as never, overrideAccess: true, req })
+      }
+      await expect(coarsenStoredAges(payload)).rejects.toThrow(/changed/)
+      expect(hostAfterChange).toBeNull()
+      expect(await fresh(a)).toMatchObject({ minorUntil: '2020-01', minorCap: '2022-06' })
+    })
+
+    it('a host hook that hides minorUntil on read does not make a correct write refuse', async () => {
+      const a = await mk('same-hidden@example.invalid')
+      hideMinorUntilOnRead = true
+      try {
+        await applyAgeGate(payload, { userId: a.id, userData: { minorUntil: '2031-01', minorCap: '2033-01' } })
+      } finally {
+        hideMinorUntilOnRead = false
+      }
+      expect(await fresh(a)).toMatchObject({ minorUntil: '2031-01', minorCap: '2033-01' })
     })
 
     it('the adult question refuses, leaves the account a minor and logs nothing', async () => {
