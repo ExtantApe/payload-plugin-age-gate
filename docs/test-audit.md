@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-09: whose change an event names
+
+Suite: 132 tests before, 134 after (`npx vitest run`). Kids' safety and the audit trail, so always covered.
+
+- **Promises:** every change to `minorUntil` that the plugin didn't make itself sends an event, including one a host hook makes to another account during the plugin's own update; and an event's `by` says `staff` only when `canSetMinor` says so.
+- **Tests added** (`test/plugin.test.ts`, 'whose change an event names'): a host afterChange that sets another account's `minorUntil` during `applyAgeGate` sends that account's `minor-set`; a host write with `overrideAccess` on the member's own request is `self`, on another member's request `system`, and on staff's `staff`.
+- **Mutation checks.** Putting back the plain `ageGate` marker check fails the first; putting back `req.user ? 'staff' : 'system'` fails the second. Restored.
+- **Gaps skipped (and why):** a host hook nested inside `coarsenStoredAges` and the adult endpoint. They use the same marker as `applyAgeGate`, which the first test covers.
+
 ## 2026-12-08: `minimumAge` is read once, wherever it is read
 
 Suite: 130 tests before, 132 after (`npx vitest run`). Kids' safety, so always covered.

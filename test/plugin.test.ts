@@ -13,6 +13,8 @@ const events: AgeGateEvent[] = []
 /** When set, what `canSetMinor` answers instead of the site's rule (staff by role). */
 let onEventHook: ((e: AgeGateEvent) => unknown) | null = null
 let setMinorAnswer: (() => unknown) | null = null
+// When set, a host's own afterChange on users runs this (once), before the plugin's hook.
+let hostAfterChange: ((args: { doc: U; req: PayloadRequest }) => Promise<void>) | null = null
 let staff: U
 let kid: U
 let other: U
@@ -43,7 +45,7 @@ beforeAll(async () => {
       telemetry: false,
       typescript: { autoGenerate: false },
       db: mongooseAdapter({ url: mongo.getUri('agegate'), ensureIndexes: true }),
-      collections: [{ slug: 'users', auth: true, access: { create: () => true, update: () => true, read: () => true }, fields: [{ name: 'role', type: 'select', options: ['staff', 'member'], defaultValue: 'member' }] }],
+      collections: [{ slug: 'users', auth: true, access: { create: () => true, update: () => true, read: () => true }, hooks: { afterChange: [async ({ doc, req }) => { const run = hostAfterChange; hostAfterChange = null; await run?.({ doc: doc as U, req }); return doc }] }, fields: [{ name: 'role', type: 'select', options: ['staff', 'member'], defaultValue: 'member' }] }],
       plugins: [ageGate({ secret: SECRET, canSetMinor: ((args: { req: PayloadRequest }) => (setMinorAnswer ? setMinorAnswer() : (args.req.user as unknown as U | null)?.role === 'staff')) as never, onEvent: async (e) => { events.push(e); await onEventHook?.(e) } })],
     }),
   })
@@ -129,6 +131,37 @@ describe('the age gate on a users collection', () => {
     expect(await fresh(created)).toMatchObject({ minorUntil: '2031-01', minorCap: '2033-01' })
     expect(events.at(-1)).toMatchObject({ type: 'minor-set', to: '2031-01' })
     await expect(applyAgeGate(payload, { userId: created.id, userData: { minorUntil: 'soon' } })).rejects.toThrow(/YYYY-MM/)
+  })
+
+  describe('whose change an event names', () => {
+    it('logs another account changed by a host hook inside the plugin’s own update', async () => {
+      const a = (await payload.create({ collection: 'users', data: { email: 'marker-a@example.invalid', password: 'pw-marker-long' } as never })) as unknown as U
+      const b = (await payload.create({ collection: 'users', data: { email: 'marker-b@example.invalid', password: 'pw-marker-long' } as never })) as unknown as U
+      hostAfterChange = async ({ req }) => {
+        await payload.update({ collection: 'users', id: b.id, data: { minorUntil: '2034-01' } as never, overrideAccess: true, req })
+      }
+      const before = events.length
+      await applyAgeGate(payload, { userId: a.id, userData: { minorUntil: '2031-01', minorCap: '2033-01' }, req: await reqAs(staff) })
+      expect(hostAfterChange).toBeNull()
+      expect((await fresh(b)).minorUntil).toBe('2034-01')
+      expect(events.slice(before)).toEqual([
+        expect.objectContaining({ type: 'minor-set', user: String(b.id), from: null, to: '2034-01' }),
+        expect.objectContaining({ type: 'minor-set', user: String(a.id), to: '2031-01', by: 'signup' }),
+      ])
+    })
+
+    it('names the member, not staff, for a host write with overrideAccess on their own request', async () => {
+      const u = (await payload.create({ collection: 'users', data: { email: 'own-req@example.invalid', password: 'pw-own-long' } as never })) as unknown as U
+      await payload.update({ collection: 'users', id: u.id, data: { minorUntil: '2031-01' } as never, overrideAccess: true })
+      await payload.update({ collection: 'users', id: u.id, data: { minorUntil: null } as never, overrideAccess: true, req: await reqAs(u) })
+      expect(events.at(-1)).toMatchObject({ type: 'minor-cleared', user: String(u.id), by: 'self' })
+      // Another member's request is the host's code acting, not staff.
+      await payload.update({ collection: 'users', id: u.id, data: { minorUntil: '2032-01' } as never, overrideAccess: true, req: await reqAs(other) })
+      expect(events.at(-1)).toMatchObject({ type: 'minor-set', user: String(u.id), by: 'system' })
+      // Staff stay staff.
+      await payload.update({ collection: 'users', id: u.id, data: { minorUntil: null } as never, overrideAccess: true, req: await reqAs(staff) })
+      expect(events.at(-1)).toMatchObject({ type: 'minor-cleared', by: 'staff' })
+    })
   })
 
   describe('the plugin’s own changes leave the caller’s request alone', () => {
