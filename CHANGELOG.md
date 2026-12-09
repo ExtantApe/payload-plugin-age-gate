@@ -14,6 +14,9 @@
 - **`minimumAge` is read once.** `ageGate`, `ageGateCheck` and `ageCheck` each read it once, check that value and use it, like the table. Before, a value changed on the host's object later was used as it stood, most invalid values were quietly treated as 13, and a getter could pass the check with one value and set the rule with another.
 - The README says which keys the table check covers (a key a Proxy leaves out of its key list is never read), and that `minimumAge` is read once.
 - Tested: 5 more tests (132 in all), each failing without the fix.
+- **Another account changed inside the plugin's own update is logged.** The plugin marked its own updates with `context: { ageGate: true }`, and Payload passes that context on to anything a host hook writes during the update. A host hook that changed another account's `minorUntil` there sent no event. The marker now names the account the plugin is changing, and only that account's change is skipped.
+- **A member's own change names them.** A host write with `overrideAccess` on the member's own request was logged with `by: 'staff'`, because any signed-in request counted as staff. `by` is now `staff` only when `canSetMinor` says so, `self` when the request is the account's own, and `system` otherwise, another member's request included. **Host action:** none, but an audit that counted every signed-in change as staff will see fewer.
+- Tested: 2 more tests (134 in all), each failing without its fix.
 
 ## 0.4.0 (2026-12-07)
 
