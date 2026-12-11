@@ -6,9 +6,9 @@ Where each entry in `src/ages.ts` comes from. **Consent** is the youngest age so
 
 The table was checked on 2026-12-07 by opening the pages named below where they would open. Rows by result (60 rows; the Canadian provinces are one row):
 
-- **Confirmed from a fetched page:** 36. The status says which age, consent or majority. The other age in the row is unchecked.
+- **Confirmed from a fetched page:** 38. The status says which age, consent or majority. The other age in the row is unchecked.
 - **Secondary:** 5. The value matches a secondary source or a search snippet, because the official page was blocked or only a news article was found.
-- **Unsure:** 5. Sources split, or the evidence points higher. Where it points higher, the table takes the higher age, so uncertainty errs toward the stricter age.
+- **Unsure:** 3. Sources split, or the evidence points higher. Where it points higher, the table takes the higher age, so uncertainty errs toward the stricter age.
 - **Unchecked:** 9. No page was opened.
 - **No source found:** 5. The value was in the table before this check and is kept.
 
@@ -44,8 +44,8 @@ Kind is primary (a statute or regulator) or secondary (a law firm, tracker, tran
 | SK | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
 | ES | 14 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
 | SE | 13 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ | secondary | fetched 2026-12-07 | confirmed (consent) | Consent read from the page, a GDPR Article 8 table. Majority 18 is unchecked. |
-| SI | 16 | 18 | https://gdprlocal.com/digital-age-of-consent-under-the-gdpr/ ; https://www.linklaters.com/en/insights/data-protected/data-protected---slovenia | secondary | fetched 2026-12-07 (first); not fetched (second, snippet only) | unsure | The fetched page says 16 and calls 15 only proposed. Law-firm snippets say 15 since ZVOP-2 took effect on 26 January 2023. The higher age is used. Majority unchecked. |
-| NO | 15 | 18 | https://www.medietilsynet.no/globalassets/dokumenter/horinger/2025-horingssvar/medietilsynets-horingssvar--endringer-i-personopplysningsloven--aldersgrense-for-barns-samtykke-ved-bruk-av-informasjonssamfunnstjenester.pdf | secondary | not fetched (2026-12-07), search snippet | unsure | 13 now. A rise to 15 was in consultation in 2025 and its status is unknown, so the higher age is used. Majority unchecked. |
+| SI | 15 | 18 | https://pisrs.si/pregledPredpisa?id=ZAKO7959 | primary | fetched 2026-12-11 | confirmed (consent) | ZVOP-2, article 8(1), "Privolitev otroka za uporabo storitev informacijske družbe ... je veljavna, če je otrok star 15 let ali več". Parental consent is needed under 15; a provider's terms may set a higher age and then that applies. In force 30 days after its 2022 publication. Replaces the 16 from a secondary page, which called 15 only proposed. Majority unchecked. |
+| NO | 13 | 18 | https://lovdata.no/dokument/NL/lov/2018-06-15-38/%C2%A75 | primary | fetched 2026-12-11 | confirmed (consent) | Personal Data Act (LOV-2018-06-15-38) section 5: "Aldersgrensen er 13 år" for consent under GDPR article 6(1)(a) in connection with article 8(1). The page showed no amendment note on section 5 and no mention of a pending proposal. The 2025 consultation raising it to 15 was not used, since only an enacted change counts; recheck if one passes. Majority unchecked. |
 | IS | 13 | 18 | none | none | not fetched (2026-12-07) | no source found | Kept as before. |
 | LI | 16 | 18 | none | none | not fetched (2026-12-07) | no source found | Kept as before. |
 | CH | 16 | 18 | https://childreninthedigitalworld.twobirds.com/home/switzerland | secondary | not fetched (2026-12-07), snippet only | no source found | Switzerland has no statutory consent age (capacity is judged case by case, 13 is customary per a snippet). The 16 has no source and is kept as before. |

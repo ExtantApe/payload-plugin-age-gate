@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-12-11)
+
+- **Norway consent age is 13 and Slovenia's is 15 (K1196).** 0.4.0 had Norway at 15 and Slovenia at 16 because the evidence split and the higher age was used. Both are now read from the official laws: the Personal Data Act section 5 on lovdata.no says 13 (no enacted change shown; the 2025 consultation on 15 was not used), and ZVOP-2 article 8(1) on pisrs.si says 15. `docs/ages-sources.md` has the quoted text, the URLs and the date. **Behavior change:** 13- and 14-year-olds in Norway and 15-year-olds in Slovenia are no longer refused at sign-up. No other row changed. The table has not been checked by counsel.
+
+Tested: the table test now expects SI 15; Slovenia 14 is refused and 15 passes, Norway 12 is refused and 13 passes. Not tested: the laws themselves are read by hand, not by a test.
+
 ## 0.4.0 (2026-12-09)
 
 Country and postal code are required on the tick path (owner's ruling), which changes 0.3.0 behavior.

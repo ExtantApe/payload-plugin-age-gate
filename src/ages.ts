@@ -24,9 +24,9 @@ export const AGES: Record<string, AgeRule> = {
   // European Union (GDPR Art. 8: 13 to 16, chosen by each member state)
   AT: EU(14), BE: EU(13), BG: EU(14), HR: EU(16), CY: EU(14), CZ: EU(15), DK: EU(13), EE: EU(13), FI: EU(13),
   FR: EU(15), DE: EU(16), GR: EU(15), HU: EU(16), IE: EU(16), IT: EU(14), LV: EU(13), LT: EU(14), LU: EU(16),
-  MT: EU(13), NL: EU(16), PL: EU(16), PT: EU(13), RO: EU(16), SK: EU(16), SI: { ...EU(16), note: 'sources split between 15 and 16; the higher is used' }, ES: EU(14), SE: EU(13),
+  MT: EU(13), NL: EU(16), PL: EU(16), PT: EU(13), RO: EU(16), SK: EU(16), SI: { ...EU(15), note: 'ZVOP-2 article 8(1), read on pisrs.si 2026-12-11' }, ES: EU(14), SE: EU(13),
   // European Economic Area and nearby
-  NO: { consent: 15, majority: 18, note: 'a rise from 13 to 15 was in consultation in 2025; the higher is used' }, IS: { consent: 13, majority: 18 }, LI: { consent: 16, majority: 18 }, CH: { consent: 16, majority: 18 },
+  NO: { consent: 13, majority: 18, note: 'Personal Data Act section 5, read on lovdata.no 2026-12-11' }, IS: { consent: 13, majority: 18 }, LI: { consent: 16, majority: 18 }, CH: { consent: 16, majority: 18 },
   GB: { consent: 13, majority: 18, note: 'UK GDPR' },
   // Americas
   US: { consent: 13, majority: 18, note: 'COPPA; majority varies by state' },
