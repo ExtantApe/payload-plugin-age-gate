@@ -26,14 +26,14 @@ export const AGES: Record<string, AgeRule> = {
   FR: EU(15), DE: EU(16), GR: EU(15), HU: EU(16), IE: EU(16), IT: EU(14), LV: EU(13), LT: EU(14), LU: EU(16),
   MT: EU(13), NL: EU(16), PL: EU(16), PT: EU(13), RO: EU(16), SK: EU(16), SI: { ...EU(15), note: 'ZVOP-2 article 8(1), read on pisrs.si 2026-12-11' }, ES: EU(14), SE: EU(13),
   // European Economic Area and nearby
-  NO: { consent: 13, majority: 18, note: 'Personal Data Act section 5, read on lovdata.no 2026-12-11' }, IS: { consent: 13, majority: 18 }, LI: { consent: 16, majority: 18 }, CH: { consent: 16, majority: 18 },
+  NO: { consent: 13, majority: 18, note: 'Personal Data Act section 5, read on lovdata.no 2026-12-11' }, IS: { consent: 13, majority: 18 }, LI: { consent: 16, majority: 18 }, CH: { consent: 16, majority: 18, note: 'our own default: the FADP sets no age' },
   GB: { consent: 13, majority: 18, note: 'UK GDPR' },
   // Americas
   US: { consent: 13, majority: 18, note: 'COPPA; majority varies by state' },
   'US-AL': { consent: 13, majority: 19 }, 'US-NE': { consent: 13, majority: 19 }, 'US-MS': { consent: 13, majority: 21 },
   CA: { consent: 13, majority: 18, note: 'majority 19 in some provinces' },
   'CA-BC': { consent: 13, majority: 19 }, 'CA-NB': { consent: 13, majority: 19 }, 'CA-NL': { consent: 13, majority: 19 }, 'CA-NS': { consent: 13, majority: 19 }, 'CA-NT': { consent: 13, majority: 19 }, 'CA-NU': { consent: 13, majority: 19 }, 'CA-YT': { consent: 13, majority: 19 },
-  MX: { consent: 13, majority: 18 }, BR: { consent: 16, majority: 18, note: 'Law 15.211/2025 art. 24: accounts up to 16 linked to a guardian' },
+  MX: { consent: 13, majority: 18 }, BR: { consent: 16, majority: 18, note: 'Law 15.211/2025 art. 24 links accounts up to 16 to a guardian; it is not a consent age' },
   'CA-QC': { consent: 14, majority: 18, note: 'Quebec private-sector privacy act, parental consent under 14' },
   AR: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
   // Asia and Pacific
@@ -42,14 +42,14 @@ export const AGES: Record<string, AgeRule> = {
   PH: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
   MY: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
   HK: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
-  TH: { consent: 13, majority: 20 }, ID: { consent: 16, majority: 21, note: 'PP 17/2025: 16 for high-risk platforms; the higher is used' }, SG: { consent: 13, majority: 21 },
+  TH: { consent: 13, majority: 20 }, ID: { consent: 18, majority: 21, note: 'PP 17/2025 art. 21: every tier under 18 needs a parent' }, SG: { consent: 13, majority: 21, note: 'consent from PDPC guidance, not statute; 21 is unsourced' }, VN: { consent: 16, majority: 18, note: 'no statutory consent age; 16 is the Law on Children definition' },
   AU: { consent: 13, majority: 18 }, NZ: { consent: 13, majority: 20, note: 'Age of Majority Act 1970 may set 20; the higher is used' },
   // Middle East and Africa
   AE: { consent: 13, majority: 18, note: 'majority 18 from 1 June 2026; no consent age found, 13 is the plugin minimum' },
   IL: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
   ZA: { consent: 18, majority: 18, note: 'POPIA: a child is under 18, consent of a competent person' },
   // Others
-  RU: { consent: 14, majority: 18 }, UA: { consent: 14, majority: 18 },
+  RU: { consent: 14, majority: 18 }, UA: { consent: 14, majority: 18, note: 'our own default: the data law sets no age' },
 }
 
 /**

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 (2026-12-11)
+
+- **Ages table audit (K1197), each change approved by the owner on 2026-12-11.** Indonesia consent is 18 (PP 17/2025 needs a parent for everyone under 18). Vietnam is now listed at 16 (the law sets no age; 16 follows the Law on Children's definition of a child), where before it got the 13 default. Switzerland (16) and Ukraine (14) keep their values, now labelled our own defaults because neither data law sets an age. Singapore keeps 13 and 21, labelled as PDPC guidance and unsourced. Brazil keeps 16, and its note now says that is the ECA Digital article 24 guardian link, not a consent age. `docs/ages-sources.md` has the sources and quotes. India, the UAE, Saudi Arabia and Bulgaria keep their old values and stay unconfirmed: their official sites blocked the reads.
+- **Tests no longer fail in January.** Eight older tests built a birth year with `birthMonth: 1`, which the plugin rightly counts as a year younger until February, so CI and any release in January would have gone red. They now use a December birth the year before, which is exactly the stated age all year. Tested: the suite passes with the real date; the reviewer's probe runs it with the clock set to January and December. **Behavior change:** 16- and 17-year-olds in Indonesia are now refused, and 13-, 14- and 15-year-olds in Vietnam are refused where before they passed. The table has not been checked by counsel.
+
+Tested: Indonesia and Vietnam edges and the labelled rows pinned; tests that used VN as the unlisted example now use SA. Not tested: the laws themselves, which were read by hand.
+
 ## 0.4.1 (2026-12-11)
 
 - **Norway consent age is 13 and Slovenia's is 15 (K1196).** 0.4.0 had Norway at 15 and Slovenia at 16 because the evidence split and the higher age was used. Both are now read from the official laws: the Personal Data Act section 5 on lovdata.no says 13 (no enacted change shown; the 2025 consultation on 15 was not used), and ZVOP-2 article 8(1) on pisrs.si says 15. `docs/ages-sources.md` has the quoted text, the URLs and the date. **Behavior change:** 13- and 14-year-olds in Norway and 15-year-olds in Slovenia are no longer refused at sign-up. No other row changed. The table has not been checked by counsel.
