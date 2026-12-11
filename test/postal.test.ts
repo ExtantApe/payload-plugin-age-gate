@@ -360,14 +360,15 @@ describe('the ages table', () => {
       expect(check({ answers: { country, birthYear: y - 20, birthMonth: 1 }, req }), country).toBeUndefined()
     }
   })
-  it('uses the higher age where the evidence split: Brazil 15 is refused, New Zealand 19 is a minor, Slovenia 14 is refused', () => {
+  it('uses the higher age where the evidence split: Brazil 15 is refused, New Zealand 19 is a minor, and Slovenia 14 is refused under its statute age', () => {
     expect(check({ answers: { country: 'BR', birthYear: y - 15, birthMonth: 1 }, req })?.code).toBe('too-young')
     expect(check({ answers: { country: 'NZ', birthYear: y - 19, birthMonth: 1 }, req })?.flag).toBe('minor')
     expect(check({ answers: { country: 'SI', birthYear: y - 14, birthMonth: 1 }, req })?.code).toBe('too-young')
   })
   it('takes the statute ages for Slovenia (15) and Norway (13), read from the official laws', () => {
-    expect(check({ answers: { country: 'SI', birthYear: y - 15, birthMonth: 1 }, req })?.code).not.toBe('too-young')
-    expect(check({ answers: { country: 'NO', birthYear: y - 13, birthMonth: 1 }, req })?.code).not.toBe('too-young')
+    // y - 16 is at least 15 all year, y - 14 at least 13 all year, so these hold in any month the suite runs.
+    expect(check({ answers: { country: 'SI', birthYear: y - 16, birthMonth: 1 }, req })).toMatchObject({ flag: 'minor' })
+    expect(check({ answers: { country: 'NO', birthYear: y - 14, birthMonth: 1 }, req })).toMatchObject({ flag: 'minor' })
     expect(check({ answers: { country: 'NO', birthYear: y - 12, birthMonth: 1 }, req })?.code).toBe('too-young')
   })
   it('needs no postal code where a country has no regions', () => {
