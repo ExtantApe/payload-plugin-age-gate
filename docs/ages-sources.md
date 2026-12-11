@@ -4,12 +4,12 @@ Where each entry in `src/ages.ts` comes from. **Consent** is the youngest age so
 
 **Counsel has not checked this table.** Have your own lawyer check it for the places you serve.
 
-The table was checked on 2026-12-07 by opening the pages named below where they would open. Rows by result (60 rows, rechecked 2026-12-11; the Canadian provinces are one row):
+The table was checked on 2026-12-07 by opening the pages named below where they would open. Rows by result (61 rows, rechecked 2026-12-11; the Canadian provinces are one row):
 
 - **Confirmed from a fetched page:** 44. The status says which age, consent or majority. The other age in the row is unchecked.
 - **Secondary:** 4. The value matches a secondary source or a search snippet, because the official page was blocked or only a news article was found.
 - **Unsure:** 1. Sources split, or the evidence points higher. Where it points higher, the table takes the higher age, so uncertainty errs toward the stricter age.
-- **Unchecked:** 8. No page was opened.
+- **Unchecked:** 9. No page was opened.
 - **No source found:** 3. The value was in the table before this check and is kept.
 
 Most non-EU rows have no statutory digital-consent age, so their consent of 13 is the plugin minimum. Most majority ages were not checked: the EU rows assume 18.

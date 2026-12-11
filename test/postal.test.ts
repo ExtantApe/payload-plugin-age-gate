@@ -111,7 +111,7 @@ describe('the check with country and postal code', () => {
     expect(ms?.flag).toBe('minor')
     expect(ms?.userData?.minorUntil).toBe(`${y + 2}-01`)
     // 18 is a minor in Alabama and an adult in Texas.
-    const eighteen = { birthYear: y - 18, birthMonth: 1 }
+    const eighteen = { birthYear: y - 19, birthMonth: 12 }
     expect(check({ answers: { country: 'US', postalCode: '35004', ...eighteen }, req })?.flag).toBe('minor')
     expect(check({ answers: { country: 'US', postalCode: '77001', ...eighteen }, req })).toBeUndefined()
   })
@@ -146,7 +146,8 @@ describe('the check with country and postal code', () => {
 })
 
 describe('a region and a postal code that disagree', () => {
-  const at = (age: number) => ({ birthYear: y - age, birthMonth: 1 })
+  // Born in December of y - age - 1 is exactly `age` for the whole of year y, whatever month the suite runs in (a birthMonth of 1 broke every January).
+  const at = (age: number) => ({ birthYear: y - age - 1, birthMonth: 12 })
   const ca = (region: string, postalCode: string, age: number) => check({ answers: { country: 'CA', region, postalCode, ...at(age) }, req })
   const us = (region: string, postalCode: string, age: number) => check({ answers: { country: 'US', region, postalCode, ...at(age) }, req })
   // Made-up codes: H Quebec (consent 14, majority 18), M Ontario (13 and 18), V British Columbia (13 and 19).
@@ -170,7 +171,7 @@ describe('a region and a postal code that disagree', () => {
     for (const [region, code] of [['BC', ON], ['ON', BC], ['BC', QC], ['QC', BC]] as const) {
       const r = ca(region, code, 18)
       expect(r?.flag, `${region} ${code}`).toBe('minor')
-      expect(r?.userData?.minorUntil, `${region} ${code}`).toBe(`${y + 2}-01`)
+      expect(r?.userData?.minorUntil, `${region} ${code}`).toBe(`${y + 1}-01`)
       expect(ca(region, code, 19), `${region} ${code}`).toBeUndefined()
     }
     expect(ca('ON', QC, 18)).toBeUndefined()
@@ -210,7 +211,7 @@ describe('a region and a postal code that disagree', () => {
 })
 
 describe('a region the postal code lookup does not know', () => {
-  const at = (age: number) => ({ birthYear: y - age, birthMonth: 1 })
+  const at = (age: number) => ({ birthYear: y - age - 1, birthMonth: 12 })
   // A host adds two Australian regions and a US state. The lookup maps none of them. All codes are made up.
   const ages = { ...AGES, 'AU-XX': { consent: 16, majority: 18 }, 'AU-YY': { consent: 13, majority: 21 }, 'US-CA': { consent: 16, majority: 18 } }
   const c = ageGateCheck({ secret, ages })
@@ -364,7 +365,7 @@ describe('the ages table', () => {
   })
   it('uses the higher age where the evidence split: Brazil 15 is refused, New Zealand 19 is a minor, and Slovenia 14 is refused under its statute age', () => {
     expect(check({ answers: { country: 'BR', birthYear: y - 15, birthMonth: 1 }, req })?.code).toBe('too-young')
-    expect(check({ answers: { country: 'NZ', birthYear: y - 19, birthMonth: 1 }, req })?.flag).toBe('minor')
+    expect(check({ answers: { country: 'NZ', birthYear: y - 19, birthMonth: 12 }, req })?.flag).toBe('minor')
     expect(check({ answers: { country: 'SI', birthYear: y - 14, birthMonth: 1 }, req })?.code).toBe('too-young')
   })
   it('takes the statute ages for Slovenia (15) and Norway (13), read from the official laws', () => {
@@ -373,10 +374,13 @@ describe('the ages table', () => {
     expect(check({ answers: { country: 'NO', birthYear: y - 14, birthMonth: 1 }, req })).toMatchObject({ flag: 'minor' })
     expect(check({ answers: { country: 'NO', birthYear: y - 12, birthMonth: 1 }, req })?.code).toBe('too-young')
   })
+  it('lists Vietnam, so it is not logged as unlisted', () => {
+    expect(isListed('VN')).toBe(true)
+  })
   it('takes the owner-approved K1197 ages: Indonesia consent 18, Vietnam 16', () => {
     // y - 17 is under 18 in any month, y - 15 under 16, y - 19 at least 18, y - 17 at least 16.
     expect(check({ answers: { country: 'ID', birthYear: y - 17, birthMonth: 1 }, req })?.code).toBe('too-young')
-    expect(check({ answers: { country: 'ID', birthYear: y - 19, birthMonth: 1 }, req })).toMatchObject({ flag: 'minor' })
+    expect(check({ answers: { country: 'ID', birthYear: y - 19, birthMonth: 12 }, req })).toMatchObject({ flag: 'minor' })
     expect(check({ answers: { country: 'VN', birthYear: y - 15, birthMonth: 1 }, req })?.code).toBe('too-young')
     expect(check({ answers: { country: 'VN', birthYear: y - 17, birthMonth: 1 }, req })).toMatchObject({ flag: 'minor' })
   })
