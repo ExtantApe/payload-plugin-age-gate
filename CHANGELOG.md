@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 (2026-12-13)
 
 - **The package now includes `docs/ages-sources.md`.** Security release: no. Host action: none. The README points to that file for which age rows were confirmed from an opened page, but 0.4.2 left it out of the published files. The Slovenia row (ZVOP-2 article 8(1)) already cites the official text on pisrs.si, read on 2026-12-11. Tested: `npm pack --dry-run` lists the file. Not tested: a published install.
 
