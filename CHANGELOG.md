@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The package now includes `docs/ages-sources.md`.** Security release: no. Host action: none. The README points to that file for which age rows were confirmed from an opened page, but 0.4.2 left it out of the published files. The Slovenia row (ZVOP-2 article 8(1)) already cites the official text on pisrs.si, read on 2026-12-11. Tested: `npm pack --dry-run` lists the file. Not tested: a published install.
+
 ## 0.4.2 (2026-12-11)
 
 - **Ages table audit (K1197), each change approved by the owner on 2026-12-11.** Indonesia consent is 18 (PP 17/2025 needs a parent for everyone under 18). Vietnam is now listed at 16 (the law sets no age; 16 follows the Law on Children's definition of a child), where before it got the 13 default. Switzerland (16) and Ukraine (14) keep their values, now labelled our own defaults because neither data law sets an age. Singapore keeps 13 and 21, labelled as PDPC guidance and unsourced. Brazil keeps 16, and its note now says that is the ECA Digital article 24 guardian link, not a consent age. `docs/ages-sources.md` has the sources and quotes. India, the UAE, Saudi Arabia and Bulgaria keep their old values and stay unconfirmed: their official sites blocked the reads.
