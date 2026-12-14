@@ -337,7 +337,7 @@ describe('the ages table', () => {
     expect(AGES.IN).toMatchObject({ consent: 18 })
     // Where sources split or point higher, the higher age is used.
     expect(AGES.NZ).toMatchObject({ majority: 20 })
-    expect(AGES.BR).toMatchObject({ consent: 16 })
+    expect(AGES.BR).toMatchObject({ consent: 17, majority: 18 })
     expect(AGES.ID).toMatchObject({ consent: 18, majority: 21 })
     expect(AGES.VN).toMatchObject({ consent: 16, majority: 18 })
     expect(AGES.SG).toMatchObject({ consent: 13, majority: 21 })
@@ -365,6 +365,10 @@ describe('the ages table', () => {
   })
   it('uses the higher age where the evidence split: Brazil 15 is refused, New Zealand 19 is a minor, and Slovenia 14 is refused under its statute age', () => {
     expect(check({ answers: { country: 'BR', birthYear: y - 15, birthMonth: 1 }, req })?.code).toBe('too-young')
+    // A December birth is the same age all year: y - 17 is 16 (the guardian-link age, refused), y - 18 is 17 (passes).
+    expect(check({ answers: { country: 'BR', birthYear: y - 17, birthMonth: 12 }, req })?.code).toBe('too-young')
+    expect(check({ answers: { country: 'BR', birthYear: y - 18, birthMonth: 12 }, req })).toMatchObject({ flag: 'minor' })
+    expect(check({ answers: { country: 'BR', birthYear: y - 18, birthMonth: 12 }, req })?.code).toBeUndefined()
     expect(check({ answers: { country: 'NZ', birthYear: y - 19, birthMonth: 12 }, req })?.flag).toBe('minor')
     expect(check({ answers: { country: 'SI', birthYear: y - 14, birthMonth: 1 }, req })?.code).toBe('too-young')
   })
