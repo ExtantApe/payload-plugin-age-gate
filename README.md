@@ -45,7 +45,7 @@ For other countries the code is checked only for length (2 to 12 characters) and
 
 **A ticked box isn't checked.** Anyone who leaves it ticked becomes an adult account, with no minor defaults and no block cookie. `blockedUntil` still runs when the box is ticked, as below. If the box is ticked, the form asks for no birth information, and nothing is stored for an adult. Birth month and year are only for people who don't tick: if the box is left unticked, the form asks for them, never the day, and `ageGateCheck` answers from the ages table for the person's country:
 
-- **Under the country's consent age:** `ageGateCheck` refuses and sets the stay-blocked cookie. The table's consent ages run from 13 to 16 by country, and with the default settings nobody under 13 gets through anywhere. Send them to your guardian sign-up, where an adult opens the account.
+- **Under the country's consent age:** `ageGateCheck` refuses and sets the stay-blocked cookie. The table's consent ages run from 13 to 16 in most countries, are 17 in Brazil and are 18 in India, Indonesia and South Africa, and with the default settings nobody under 13 gets through anywhere. Send them to your guardian sign-up, where an adult opens the account.
 - **Old enough to consent, and under the country's age of majority:** the person gets their own account. `ageGateCheck` flags it as a minor and hands back `minorUntil`, and your access rules apply the minor defaults with `isMinor`. The age of majority is 18 in most places and 19 to 21 in some.
 - **At or over the age of majority:** the check passes them as an adult and stores nothing.
 
