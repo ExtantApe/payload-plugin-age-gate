@@ -125,3 +125,4 @@ Suite: 18 tests before, 20 after (`npx vitest run`, real Payload, in-memory Mong
 - Covered: none yet.
 - Gaps added: none.
 - Gaps skipped (and why): none.
+- 2026-12-14 (K1309): BR consent is 17, pinned by the table value and by edges at 16 (refused) and 17 (passes, flagged minor), built from a December birth so they hold in any month. The new edges fail on 0.4.3. Gaps skipped: the law itself is not machine-checked.

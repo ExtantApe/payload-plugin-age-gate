@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4 (2026-12-14)
+
+- **Brazil's consent age is now 17 (was 16).** Security release: no. Host action: none. Owner decision 2026-12-13. Law 15.211/2025 article 24 links accounts of users up to 16 to a guardian, and no Brazilian law read sets an age for a young person's own consent, so 17, the first age without that link, is the age used. The reading is ours and Brazilian counsel may overrule it. **Behavior change:** 16-year-olds in Brazil are now refused where before they passed. The table's Slovenia (15, ZVOP-2 article 8(1)) and Norway (13, Personal Data Act section 5) rows were already read from the official laws and are unchanged. Tested: edges at 15, 16 and 17 in a month-proof form, and the table value. The new edges fail on 0.4.3. Not tested: the law itself, read by hand.
+
 ## 0.4.3 (2026-12-13)
 
 - **The package now includes `docs/ages-sources.md`.** Security release: no. Host action: none. The README points to that file for which age rows were confirmed from an opened page, but 0.4.2 left it out of the published files. The Slovenia row (ZVOP-2 article 8(1)) already cites the official text on pisrs.si, read on 2026-12-11. Tested: `npm pack --dry-run` lists the file. Not tested: a published install.

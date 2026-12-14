@@ -33,7 +33,7 @@ export const AGES: Record<string, AgeRule> = {
   'US-AL': { consent: 13, majority: 19 }, 'US-NE': { consent: 13, majority: 19 }, 'US-MS': { consent: 13, majority: 21 },
   CA: { consent: 13, majority: 18, note: 'majority 19 in some provinces' },
   'CA-BC': { consent: 13, majority: 19 }, 'CA-NB': { consent: 13, majority: 19 }, 'CA-NL': { consent: 13, majority: 19 }, 'CA-NS': { consent: 13, majority: 19 }, 'CA-NT': { consent: 13, majority: 19 }, 'CA-NU': { consent: 13, majority: 19 }, 'CA-YT': { consent: 13, majority: 19 },
-  MX: { consent: 13, majority: 18 }, BR: { consent: 16, majority: 18, note: 'Law 15.211/2025 art. 24 links accounts up to 16 to a guardian; it is not a consent age' },
+  MX: { consent: 13, majority: 18 }, BR: { consent: 17, majority: 18, note: 'Law 15.211/2025 art. 24 links accounts up to 16 to a guardian, so 17 is the first age without that link; our reading, not a consent age in the law' },
   'CA-QC': { consent: 14, majority: 18, note: 'Quebec private-sector privacy act, parental consent under 14' },
   AR: { consent: 13, majority: 18, note: 'no digital-consent statute; 13 is the plugin minimum' },
   // Asia and Pacific
